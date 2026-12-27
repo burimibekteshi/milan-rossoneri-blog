@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PostCard from '../../../components/PostCard.astro';
+import { loadSiteData, slugifyTerm } from '../../../lib/content-loader';
+import { buildBreadcrumbSchema, buildItemListSchema } from '../../../lib/seo';
+
+export async function getStaticPaths() {
+  const { posts } = await loadSiteData();
+  const categoryMap = new Map<string, string>();
+  for (const post of posts) {
+    categoryMap.set(slugifyTerm(post.category), post.category);
+  }
+
+  return Array.from(categoryMap.entries()).map(([slug, name]) => ({
+    params: { category: slug },
+    props: { categoryName: name },
+  }));
+}
+
+const { category } = Astro.params;
+const { categoryName } = Astro.props;
+const { settings, posts, pages } = await loadSiteData();
+
+const filteredPosts = posts.filter((p) => slugifyTerm(p.category) === category);
+const allCategories = Array.from(new Set(posts.map((p) => p.category)));
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Blog', path: '/blog' },
+      { name: categoryName, path: `/blog/category/${category}` },
+    ],
+    settings.siteUrl
+  ),
+  buildItemListSchema(
+    `${categoryName} Articles — ${settings.siteName}`,
+    filteredPosts.map((p) => ({
+      name: p.title,
+      path: `/blog/${p.slug}`,
+      image: p.coverImage.dataUrl,
+    })),
+    settings.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`${categoryName} Articles | ${settings.siteName}`}
+  description={`Explore all ${categoryName.toLowerCase()} articles, analysis, and guides published on ${settings.siteName}.`}
+  canonicalPath={`/blog/category/${category}`}
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <a href="/blog">Blog</a>
+        <span>/</span>
+        <span aria-current="page">{categoryName}</span>
+      </nav>
+
+      <span class="eyebrow">Category Archive</span>
+      <h1>{categoryName}</h1>
+      <p class="page-banner__lead">
+        {filteredPosts.length} {filteredPosts.length === 1 ? 'article' : 'articles'} filed under{' '}
+        {categoryName} on {settings.siteName}.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="filter-bar">
+        <a href="/blog" class="filter-chip">All Articles ({posts.length})</a>
+        {allCategories.map((cat) => {
+          const slug = slugifyTerm(cat);
+          const count = posts.filter((p) => p.category === cat).length;
+          return (
+            <a
+              href={`/blog/category/${slug}`}
+              class={`filter-chip ${slug === category ? 'is-active' : ''}`}
+            >
+              {cat} ({count})
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="post-grid">
+        {filteredPosts.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,322 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { loadSiteData } from '../../lib/content-loader';
+import { renderSeoMarkdown } from '../../lib/markdown';
+import {
+  buildBreadcrumbSchema,
+  buildProductSchema,
+  formatMoney,
+} from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const { products } = await loadSiteData();
+  return products.map((product) => ({
+    params: { slug: product.slug },
+    props: { product },
+  }));
+}
+
+const { product } = Astro.props;
+const { settings, products, pages } = await loadSiteData();
+const renderedDesc = renderSeoMarkdown(product.description);
+const relatedProducts = products
+  .filter((p) => p.slug !== product.slug)
+  .slice(0, 3);
+
+const primaryImage = product.images[0];
+const isPayPal = product.fulfillmentMode === 'paypal';
+
+const providerLabel: Record<string, string> = {
+  direct: 'Direct Studio Stock',
+  printify: 'Printify Print-on-Demand',
+  printful: 'Printful Print-on-Demand',
+  redbubble: 'Redbubble Artist Store',
+  affiliate: product.affiliateNetwork || 'Verified Affiliate Partner',
+};
+
+const seoTitle = product.seo?.metaTitle || `${product.name} | ${settings.siteName} Shop`;
+const seoDesc = product.seo?.metaDescription || product.shortDescription;
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Shop', path: '/shop' },
+      { name: product.name, path: `/shop/${product.slug}` },
+    ],
+    settings.siteUrl
+  ),
+  buildProductSchema(product, settings),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={seoTitle}
+  description={seoDesc}
+  canonicalPath={`/shop/${product.slug}`}
+  canonicalUrl={product.seo?.canonicalUrl}
+  noIndex={Boolean(product.seo?.noIndex)}
+  ogType="product"
+  image={primaryImage.dataUrl}
+  imageAlt={primaryImage.alt}
+  productPrice={product.price}
+  productCurrency={product.currency}
+  schemas={schemas}
+>
+  <section class="section section--tight">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <a href="/shop">Shop</a>
+        <span>/</span>
+        <span aria-current="page">{product.name}</span>
+      </nav>
+
+      <div class="product-detail-grid">
+        <!-- Product Gallery -->
+        <div>
+          <div class="product-gallery__main">
+            <img
+              id="product-main-image"
+              src={primaryImage.dataUrl}
+              alt={primaryImage.alt}
+              width={primaryImage.width || 1152}
+              height={primaryImage.height || 864}
+              loading="eager"
+              fetchpriority="high"
+            />
+          </div>
+
+          {product.images.length > 1 && (
+            <div class="product-gallery__thumbs" role="list">
+              {product.images.map((img, idx) => (
+                <button
+                  type="button"
+                  class={`product-gallery__thumb ${idx === 0 ? 'is-active' : ''}`}
+                  data-thumb-src={img.dataUrl}
+                  data-thumb-alt={img.alt}
+                  aria-label={`View image ${idx + 1}`}
+                >
+                  <img src={img.dataUrl} alt={img.alt} width="82" height="62" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <!-- Product Buybox -->
+        <div
+          class="product-buybox"
+          id="product-buybox"
+          data-slug={product.slug}
+          data-name={product.name}
+          data-sku={product.sku}
+          data-type={product.productType}
+          data-price={String(product.price)}
+          data-currency={product.currency}
+          data-symbol={settings.currencySymbol}
+          data-image={primaryImage.dataUrl}
+          data-external-id={product.dropshipMeta?.externalProductId || ''}
+          data-supplier-url={product.dropshipMeta?.supplierUrl || ''}
+        >
+          <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+            <span class="tag tag--crimson">{providerLabel[product.productType] || product.productType}</span>
+            <span class="tag">{product.category}</span>
+            {product.inStock ? (
+              <span class="tag tag--forest">In Stock</span>
+            ) : (
+              <span class="tag">Out of Stock</span>
+            )}
+          </div>
+
+          <h1>{product.name}</h1>
+
+          <p style="margin: 0; color: var(--text-secondary); font-size: 0.98rem;">
+            {product.shortDescription}
+          </p>
+
+          <div class="product-price-lg">
+            <span class="price-current" id="product-live-price">
+              {formatMoney(product.price, product.currency)}
+            </span>
+            {product.compareAtPrice && product.compareAtPrice > product.price && (
+              <span class="price-compare">
+                {formatMoney(product.compareAtPrice, product.currency)}
+              </span>
+            )}
+            <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);">
+              SKU: <span id="product-live-sku">{product.sku}</span>
+            </span>
+          </div>
+
+          {product.variants.length > 0 && (
+            <div class="variant-selector">
+              <span class="variant-selector__label">Select Option / Size</span>
+              <div class="variant-options" id="variant-options">
+                {product.variants.map((variant, idx) => (
+                  <button
+                    type="button"
+                    class={`variant-btn ${idx === 0 ? 'is-selected' : ''}`}
+                    data-variant-label={variant.label}
+                    data-price-delta={String(variant.priceDelta || 0)}
+                    data-sku-suffix={variant.skuSuffix || ''}
+                  >
+                    {variant.label}
+                    {variant.priceDelta ? ` (+${formatMoney(variant.priceDelta, product.currency)})` : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {isPayPal ? (
+            <div style="display: grid; gap: 0.75rem; margin-top: 1.25rem;">
+              <button
+                type="button"
+                class="btn btn--primary btn--full"
+                id="add-to-bag-btn"
+                disabled={!product.inStock}
+              >
+                {product.inStock ? 'Add to Bag & Pay with PayPal' : 'Currently Out of Stock'}
+              </button>
+
+              <p class="paypal-zone__hint">
+                Pay securely via PayPal balance or debit/credit card inside the shopping bag drawer.
+                Free shipping on orders over {formatMoney(settings.freeShippingThreshold, settings.defaultCurrency)}.
+              </p>
+            </div>
+          ) : (
+            <div style="display: grid; gap: 0.75rem; margin-top: 1.25rem;">
+              <a
+                href={product.affiliateUrl || '#'}
+                target="_blank"
+                rel="sponsored noopener noreferrer"
+                class="btn btn--primary btn--full"
+                id="affiliate-outbound-cta"
+              >
+                {product.affiliateCtaLabel || `Shop on ${product.affiliateNetwork || 'Partner Store'}`} &nearr;
+              </a>
+
+              <div class="disclosure-note" style="margin-top: 0.25rem;">
+                <strong>External Partner &amp; Affiliate Disclosure:</strong> You will complete checkout directly on{' '}
+                <strong>{product.affiliateNetwork || 'our partner store'}</strong>. This link uses{' '}
+                <code>rel="sponsored"</code> and may earn {settings.siteName} a small commission at no extra cost to you.
+              </div>
+            </div>
+          )}
+
+          <div class="shipping-box">
+            <strong>Fulfillment &amp; Shipping:</strong> {product.shippingNote}
+          </div>
+
+          {product.highlights.length > 0 && (
+            <ul class="highlights-list">
+              {product.highlights.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <!-- Detailed Specifications -->
+      <div style="margin-top: 3.5rem; padding-top: 2.5rem; border-top: 1px solid var(--border-subtle); max-width: 820px;">
+        <span class="eyebrow">Product Specifications</span>
+        <div class="prose" style="margin-top: 0.75rem;" set:html={renderedDesc.html} />
+      </div>
+    </div>
+  </section>
+
+  {relatedProducts.length > 0 && (
+    <section class="section section--tinted">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">More from the Store</span>
+            <h2>You May Also Like</h2>
+          </div>
+          <a href="/shop" class="section-header__link">Browse full shop &rarr;</a>
+        </div>
+
+        <div class="product-grid">
+          {relatedProducts.map((item) => (
+            <ProductCard product={item} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<script>
+  import { addToCart, openCartDrawer } from '../../lib/cart-store';
+  import type { CurrencyCode, ProductType } from '../../types/content';
+
+  // Thumbnail switcher
+  const mainImg = document.getElementById('product-main-image') as HTMLImageElement | null;
+  const thumbBtns = document.querySelectorAll<HTMLButtonElement>('[data-thumb-src]');
+  thumbBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (mainImg && btn.dataset.thumbSrc) {
+        mainImg.src = btn.dataset.thumbSrc;
+        if (btn.dataset.thumbAlt) mainImg.alt = btn.dataset.thumbAlt;
+      }
+      thumbBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+    });
+  });
+
+  // Variant selection & Add to Bag
+  const buybox = document.getElementById('product-buybox');
+  const priceEl = document.getElementById('product-live-price');
+  const skuEl = document.getElementById('product-live-sku');
+  const addBtn = document.getElementById('add-to-bag-btn');
+  const variantBtns = document.querySelectorAll<HTMLButtonElement>('#variant-options .variant-btn');
+
+  if (buybox) {
+    const basePrice = Number(buybox.dataset.price || '0');
+    const baseSku = buybox.dataset.sku || '';
+    const symbol = buybox.dataset.symbol || '€';
+
+    let selectedVariant = variantBtns[0]?.dataset.variantLabel || 'Standard';
+    let selectedDelta = Number(variantBtns[0]?.dataset.priceDelta || '0');
+    let selectedSku = variantBtns[0]?.dataset.skuSuffix
+      ? `${baseSku}-${variantBtns[0].dataset.skuSuffix}`
+      : baseSku;
+
+    if (skuEl) skuEl.textContent = selectedSku;
+
+    variantBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        variantBtns.forEach((b) => b.classList.toggle('is-selected', b === btn));
+        selectedVariant = btn.dataset.variantLabel || 'Standard';
+        selectedDelta = Number(btn.dataset.priceDelta || '0');
+        const suffix = btn.dataset.skuSuffix || '';
+        selectedSku = suffix ? `${baseSku}-${suffix}` : baseSku;
+
+        if (priceEl) priceEl.textContent = `${symbol}${(basePrice + selectedDelta).toFixed(2)}`;
+        if (skuEl) skuEl.textContent = selectedSku;
+      });
+    });
+
+    addBtn?.addEventListener('click', () => {
+      addToCart({
+        productSlug: buybox.dataset.slug || '',
+        name: buybox.dataset.name || '',
+        sku: selectedSku,
+        productType: (buybox.dataset.type || 'direct') as ProductType,
+        variantLabel: selectedVariant,
+        unitPrice: basePrice + selectedDelta,
+        currency: (buybox.dataset.currency || 'EUR') as CurrencyCode,
+        quantity: 1,
+        image: buybox.dataset.image || '',
+        externalProductId: buybox.dataset.externalId || '',
+        supplierUrl: buybox.dataset.supplierUrl || '',
+      });
+      openCartDrawer();
+    });
+  }
+</script>

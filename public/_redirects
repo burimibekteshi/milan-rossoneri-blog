@@ -1,0 +1,5 @@
+# Clean legacy or common typo redirects
+/store /shop 301
+/articles /blog 301
+/posts /blog 301
+/products /shop 301

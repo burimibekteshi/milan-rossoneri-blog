@@ -1,0 +1,63 @@
+---
+import type { Product } from '../types/content';
+import { formatMoney } from '../lib/seo';
+
+interface Props {
+  product: Product;
+}
+
+const { product } = Astro.props;
+const primaryImage = product.images[0];
+
+const badgeMap: Record<Product['productType'], { label: string; className: string }> = {
+  direct: { label: 'Direct Stock', className: 'tag tag--ink' },
+  printify: { label: 'Printify POD', className: 'tag tag--crimson' },
+  printful: { label: 'Printful POD', className: 'tag tag--crimson' },
+  redbubble: { label: 'Redbubble Art', className: 'tag tag--gold' },
+  affiliate: { label: 'Affiliate Pick', className: 'tag tag--gold' },
+};
+
+const badge = badgeMap[product.productType] || { label: 'Shop', className: 'tag' };
+---
+
+<article class="product-card" data-product-type={product.productType} data-category={product.category}>
+  <a href={`/shop/${product.slug}`} class="product-card__media" aria-label={product.name}>
+    <img
+      src={primaryImage.dataUrl}
+      alt={primaryImage.alt}
+      width={primaryImage.width || 1152}
+      height={primaryImage.height || 864}
+      loading="lazy"
+      decoding="async"
+    />
+    <div class="product-card__badge-row">
+      <span class={badge.className}>{badge.label}</span>
+      {product.fulfillmentMode === 'paypal' ? (
+        <span class="tag tag--forest">PayPal</span>
+      ) : (
+        <span class="tag">Partner Link</span>
+      )}
+    </div>
+  </a>
+
+  <div class="product-card__body">
+    <span class="product-card__category">{product.category}</span>
+    <h3 class="product-card__title">
+      <a href={`/shop/${product.slug}`}>{product.name}</a>
+    </h3>
+    <p class="product-card__desc">{product.shortDescription}</p>
+
+    <div class="product-card__bottom">
+      <div class="price-block">
+        <span class="price-current">{formatMoney(product.price, product.currency)}</span>
+        {product.compareAtPrice && product.compareAtPrice > product.price && (
+          <span class="price-compare">{formatMoney(product.compareAtPrice, product.currency)}</span>
+        )}
+      </div>
+
+      <a href={`/shop/${product.slug}`} class="btn btn--outline btn--sm">
+        {product.fulfillmentMode === 'paypal' ? 'Configure & Buy' : 'View Details'}
+      </a>
+    </div>
+  </div>
+</article>

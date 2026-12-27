@@ -1,16 +1,245 @@
 ---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { loadSiteData, slugifyTerm } from '../lib/content-loader';
+import { buildItemListSchema } from '../lib/seo';
+import { renderSeoMarkdown } from '../lib/markdown';
+
+const { settings, posts, products, pages } = await loadSiteData();
+
+const featuredPost = posts.find((p) => p.featured) || posts[0];
+const recentPosts = posts.filter((p) => p.slug !== featuredPost?.slug).slice(0, 3);
+const featuredProducts = products.slice(0, 6);
+const categories = Array.from(new Set(posts.map((p) => p.category)));
+
+const featuredMeta = featuredPost ? renderSeoMarkdown(featuredPost.content) : null;
+
+const homeSchemas = [
+  buildItemListSchema(
+    `${settings.siteName} Featured Articles`,
+    posts.slice(0, 6).map((p) => ({
+      name: p.title,
+      path: `/blog/${p.slug}`,
+      image: p.coverImage.dataUrl,
+    })),
+    settings.siteUrl
+  ),
+  buildItemListSchema(
+    `${settings.siteName} Curated Shop`,
+    featuredProducts.map((p) => ({
+      name: p.name,
+      path: `/shop/${p.slug}`,
+      image: p.images[0]?.dataUrl,
+    })),
+    settings.siteUrl
+  ),
+];
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`${settings.siteName} — ${settings.tagline}`}
+  description={settings.siteDescription}
+  canonicalPath="/"
+  image="/media/san-siro-twilight-milan.jpg"
+  imageAlt="San Siro stadium twilight architecture in Milan"
+  schemas={homeSchemas}
+>
+  <!-- Editorial Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow">Independent Rossoneri Publication &amp; Store</span>
+        <h1 class="hero__title">
+          Tactics, San Siro Heritage &amp; Curated Rossoneri Culture.
+        </h1>
+        <p class="hero__lead">
+          Deep Serie A tactical essays, matchday travel guides, and an independent storefront
+          uniting print-on-demand apparel, studio art prints, and editor-tested football gear.
+        </p>
+
+        <div class="hero__actions">
+          <a href="/blog" class="btn btn--primary" id="hero-cta-blog">Read the Journal</a>
+          <a href="/shop" class="btn btn--ink" id="hero-cta-shop">Explore the Shop</a>
+          <a href="/about" class="btn btn--outline" id="hero-cta-about">Our Editorial Standard</a>
+        </div>
+
+        <div class="hero__meta-strip">
+          <div>
+            <span class="hero-stat__label">Editorial Focus</span>
+            <span class="hero-stat__value">Tactics &amp; Archive</span>
+          </div>
+          <div>
+            <span class="hero-stat__label">Checkout</span>
+            <span class="hero-stat__value">PayPal Protected</span>
+          </div>
+          <div>
+            <span class="hero-stat__label">Fulfillment</span>
+            <span class="hero-stat__value">Direct, POD &amp; Partners</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-visual__frame">
+          <img
+            src="/media/san-siro-twilight-milan.webp"
+            alt="San Siro stadium twilight exterior with glowing floodlights and spiral concrete ramps"
+            width="1344"
+            height="756"
+            loading="eager"
+            fetchpriority="high"
+            decoding="sync"
+          />
+        </div>
+        <div class="hero-visual__caption">
+          <span>LA SCALA DEL CALCIO &bull; MILANO</span>
+          <span>STATIC EDGE EDITION</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Story -->
+  {featuredPost && (
+    <section class="section section--tight">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Cover Feature</span>
+            <h2>From the Tactical Desk</h2>
+          </div>
+          <a href="/blog" class="section-header__link">Browse all articles &rarr;</a>
+        </div>
+
+        <article class="editorial-featured">
+          <a href={`/blog/${featuredPost.slug}`} class="editorial-featured__media" aria-label={featuredPost.title}>
+            <img
+              src={featuredPost.coverImage.dataUrl}
+              alt={featuredPost.coverImage.alt}
+              width={featuredPost.coverImage.width || 1344}
+              height={featuredPost.coverImage.height || 756}
+              loading="lazy"
+              decoding="async"
+            />
+          </a>
+
+          <div class="editorial-featured__body">
+            <div class="post-card__meta">
+              <a href={`/blog/category/${slugifyTerm(featuredPost.category)}`} class="tag tag--crimson">
+                {featuredPost.category}
+              </a>
+              <time datetime={featuredPost.publishedAt}>
+                {new Date(featuredPost.publishedAt).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </time>
+              {featuredMeta && <span>&bull; {featuredMeta.readingTimeMinutes} min read</span>}
+            </div>
+
+            <h3>
+              <a href={`/blog/${featuredPost.slug}`}>{featuredPost.title}</a>
+            </h3>
+
+            <p>{featuredPost.excerpt}</p>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+              <span style="font-size: 0.88rem; color: var(--text-muted);">
+                By <strong style="color: var(--text-primary);">{featuredPost.authorName}</strong> &mdash; {featuredPost.authorRole}
+              </span>
+              <a href={`/blog/${featuredPost.slug}`} class="btn btn--ink btn--sm">
+                Read Full Analysis &rarr;
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  )}
+
+  <!-- Latest Journal Entries -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Latest Dispatches</span>
+          <h2>Recent Journal Articles</h2>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+          {categories.map((cat) => (
+            <a href={`/blog/category/${slugifyTerm(cat)}`} class="filter-chip">
+              {cat}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div class="post-grid">
+        {recentPosts.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Flagship Curated Storefront -->
+  <section class="section section--tinted">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Curated Rossoneri Shop</span>
+          <h2>Apparel, Art Prints &amp; Tested Gear</h2>
+        </div>
+        <a href="/shop" class="section-header__link">View full catalog ({products.length}) &rarr;</a>
+      </div>
+
+      <div class="product-grid">
+        {featuredProducts.map((product) => (
+          <ProductCard product={product} />
+        ))}
+      </div>
+
+      <div class="disclosure-note" style="margin-top: 2rem;">
+        <strong>Shop Transparency:</strong> Direct stock, Printify, and Printful capsules check out securely right here via <strong>PayPal</strong>. Redbubble art prints and editorial affiliate gear picks link directly to our verified external partners. <a href="/affiliate-disclosure" style="color: var(--crimson); text-decoration: underline;">Read our Affiliate Disclosure</a>.
+      </div>
+    </div>
+  </section>
+
+  <!-- Editorial Architecture & Reader Promise -->
+  <section class="section">
+    <div class="container">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.75rem;">
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.75rem;">
+          <span class="eyebrow">01 &bull; Journalism</span>
+          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Long-Form Calcio Analysis</h3>
+          <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
+            Zero rumor mills or pop-up ad clutter. Every article is structured with clear headings,
+            table of contents jump links, and evergreen San Siro research.
+          </p>
+        </div>
+
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.75rem;">
+          <span class="eyebrow">02 &bull; Dropshipping &amp; Studio</span>
+          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Printify, Printful &amp; Redbubble</h3>
+          <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
+            Small-batch direct merchandise alongside heavyweight print-on-demand drops shipped
+            from EU and US fulfillment hubs with full PayPal buyer protection.
+          </p>
+        </div>
+
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.75rem;">
+          <span class="eyebrow">03 &bull; Honest Picks</span>
+          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Vetted Affiliate Gear</h3>
+          <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
+            From leather firm-ground cleats to Italian tactical hardcover anthologies, every
+            external affiliate recommendation is clearly labeled and editorially vetted.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

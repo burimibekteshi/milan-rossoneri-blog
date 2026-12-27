@@ -1,0 +1,52 @@
+---
+import type { BlogPost } from '../types/content';
+import { renderSeoMarkdown } from '../lib/markdown';
+import { slugifyTerm } from '../lib/content-loader';
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+const { readingTimeMinutes } = renderSeoMarkdown(post.content);
+const formattedDate = new Date(post.publishedAt).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+---
+
+<article class="post-card">
+  <a href={`/blog/${post.slug}`} class="post-card__media" aria-label={post.title}>
+    <img
+      src={post.coverImage.dataUrl}
+      alt={post.coverImage.alt}
+      width={post.coverImage.width || 1344}
+      height={post.coverImage.height || 756}
+      loading="lazy"
+      decoding="async"
+    />
+  </a>
+  <div class="post-card__body">
+    <div class="post-card__meta">
+      <a href={`/blog/category/${slugifyTerm(post.category)}`} class="tag tag--crimson">
+        {post.category}
+      </a>
+      <time datetime={post.publishedAt}>{formattedDate}</time>
+      <span>&bull; {readingTimeMinutes} min read</span>
+    </div>
+
+    <h3 class="post-card__title">
+      <a href={`/blog/${post.slug}`}>{post.title}</a>
+    </h3>
+
+    <p class="post-card__excerpt">{post.excerpt}</p>
+
+    <div class="post-card__footer">
+      <span>By {post.authorName}</span>
+      <a href={`/blog/${post.slug}`} style="font-weight: 600; color: var(--text-primary);">
+        Read essay &rarr;
+      </a>
+    </div>
+  </div>
+</article>

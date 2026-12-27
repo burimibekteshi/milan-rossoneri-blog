@@ -1,0 +1,57 @@
+---
+import '../styles/global.css';
+import type { SiteSettings, StaticPage } from '../types/content';
+import SeoHead from '../components/SeoHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import CartDrawer from '../components/CartDrawer.astro';
+
+interface Props {
+  settings: SiteSettings;
+  pages: StaticPage[];
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  canonicalUrl?: string;
+  ogType?: 'website' | 'article' | 'product';
+  image?: string;
+  imageAlt?: string;
+  noIndex?: boolean;
+  publishedTime?: string;
+  modifiedTime?: string;
+  articleSection?: string;
+  articleTags?: string[];
+  productPrice?: number;
+  productCurrency?: string;
+  schemas?: Record<string, unknown>[];
+  hideChrome?: boolean;
+}
+
+const {
+  settings,
+  pages,
+  hideChrome = false,
+  ...seoProps
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <SeoHead settings={settings} {...seoProps} />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    {!hideChrome && (
+      <Header settings={settings} pages={pages} currentPath={Astro.url.pathname} />
+    )}
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    {!hideChrome && <Footer settings={settings} pages={pages} />}
+    {!hideChrome && <CartDrawer settings={settings} />}
+  </body>
+</html>

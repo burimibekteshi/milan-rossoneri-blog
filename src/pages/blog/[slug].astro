@@ -1,0 +1,228 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { loadSiteData, slugifyTerm } from '../../lib/content-loader';
+import { renderSeoMarkdown } from '../../lib/markdown';
+import { buildArticleSchemas, buildBreadcrumbSchema } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const { posts } = await loadSiteData();
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { settings, posts, products, pages } = await loadSiteData();
+
+const rendered = renderSeoMarkdown(post.content);
+const categorySlug = slugifyTerm(post.category);
+
+const relatedProducts = products.filter((prod) =>
+  (post.relatedProductSlugs || []).includes(prod.slug)
+);
+
+const relatedPosts = posts
+  .filter((other) => other.slug !== post.slug)
+  .sort((a, b) => Number(b.category === post.category) - Number(a.category === post.category))
+  .slice(0, 3);
+
+const publishedDisplay = new Date(post.publishedAt).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+const updatedDisplay = new Date(post.updatedAt || post.publishedAt).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+const seoTitle = post.seo?.metaTitle || `${post.title} | ${settings.siteName}`;
+const seoDesc = post.seo?.metaDescription || post.excerpt;
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Blog', path: '/blog' },
+      { name: post.category, path: `/blog/category/${categorySlug}` },
+      { name: post.title, path: `/blog/${post.slug}` },
+    ],
+    settings.siteUrl
+  ),
+  ...buildArticleSchemas(post, rendered.wordCount, settings),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={seoTitle}
+  description={seoDesc}
+  canonicalPath={`/blog/${post.slug}`}
+  canonicalUrl={post.seo?.canonicalUrl}
+  noIndex={Boolean(post.seo?.noIndex)}
+  ogType="article"
+  image={post.coverImage.dataUrl}
+  imageAlt={post.coverImage.alt}
+  publishedTime={post.publishedAt}
+  modifiedTime={post.updatedAt || post.publishedAt}
+  articleSection={post.category}
+  articleTags={post.tags}
+  schemas={schemas}
+>
+  <article class="section section--tight">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <a href="/blog">Blog</a>
+        <span>/</span>
+        <a href={`/blog/category/${categorySlug}`}>{post.category}</a>
+        <span>/</span>
+        <span aria-current="page">{post.title}</span>
+      </nav>
+
+      <header style="max-width: 880px;">
+        <a href={`/blog/category/${categorySlug}`} class="tag tag--crimson">
+          {post.category}
+        </a>
+        <h1 style="font-size: clamp(2.1rem, 4.4vw, 3.45rem); margin-top: 0.75rem; margin-bottom: 1rem;">
+          {post.title}
+        </h1>
+        <p style="font-size: 1.15rem; color: var(--text-secondary); margin: 0;">
+          {post.excerpt}
+        </p>
+
+        <div class="article-byline">
+          <span>
+            By <strong style="color: var(--text-primary);">{post.authorName}</strong> ({post.authorRole})
+          </span>
+          <span>
+            Published <time datetime={post.publishedAt}>{publishedDisplay}</time>
+          </span>
+          {post.updatedAt && post.updatedAt !== post.publishedAt && (
+            <span>
+              Updated <time datetime={post.updatedAt}>{updatedDisplay}</time>
+            </span>
+          )}
+          <span>{rendered.readingTimeMinutes} min read &bull; {rendered.wordCount} words</span>
+        </div>
+      </header>
+
+      <figure class="article-cover">
+        <img
+          src={post.coverImage.dataUrl}
+          alt={post.coverImage.alt}
+          width={post.coverImage.width || 1344}
+          height={post.coverImage.height || 756}
+          loading="eager"
+          fetchpriority="high"
+        />
+        <figcaption style="padding: 0.7rem 1rem; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); background: var(--bg-surface);">
+          {post.coverImage.alt}
+        </figcaption>
+      </figure>
+
+      <div class="article-layout">
+        <div>
+          <div class="prose" set:html={rendered.html} />
+
+          {post.tags.length > 0 && (
+            <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle);">
+              <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); align-self: center; margin-right: 0.25rem;">
+                TOPICS:
+              </span>
+              {post.tags.map((tag) => (
+                <a href={`/search?q=${encodeURIComponent(tag)}`} class="tag">
+                  #{tag}
+                </a>
+              ))}
+            </div>
+          )}
+
+          {post.faqs && post.faqs.length > 0 && (
+            <section class="faq-section" aria-labelledby="faq-heading">
+              <span class="eyebrow">Quick Answers</span>
+              <h2 id="faq-heading" style="font-size: 1.75rem; margin: 0.4rem 0 1.25rem;">
+                Frequently Asked Questions
+              </h2>
+              {post.faqs.map((faq, idx) => (
+                <details class="faq-item" open={idx === 0}>
+                  <summary>{faq.question}</summary>
+                  <div class="faq-item__answer">{faq.answer}</div>
+                </details>
+              ))}
+            </section>
+          )}
+        </div>
+
+        <aside class="article-sidebar" aria-label="Article navigation and shop picks">
+          {rendered.toc.length > 0 && (
+            <div class="toc-box">
+              <div class="toc-box__title">In This Article</div>
+              <ul class="toc-list">
+                {rendered.toc.map((heading) => (
+                  <li class={`toc-level-${heading.level}`}>
+                    <a href={`#${heading.id}`}>{heading.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div class="toc-box" style="background: var(--bg-muted);">
+            <div class="toc-box__title">Support Independent Writing</div>
+            <p style="font-size: 0.86rem; color: var(--text-secondary); margin: 0 0 0.9rem;">
+              Explore our Printify &amp; Printful Rossoneri studio pieces and curated football books.
+            </p>
+            <a href="/shop" class="btn btn--primary btn--sm btn--full">Visit the Shop &rarr;</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </article>
+
+  {relatedProducts.length > 0 && (
+    <section class="section section--tinted">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Featured in This Story</span>
+            <h2>Curated Gear &amp; Apparel Picks</h2>
+          </div>
+          <a href="/shop" class="section-header__link">Explore full store &rarr;</a>
+        </div>
+
+        <div class="product-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+          {relatedProducts.map((product) => (
+            <ProductCard product={product} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {relatedPosts.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">Keep Reading</span>
+            <h2>More from {settings.siteName}</h2>
+          </div>
+          <a href="/blog" class="section-header__link">All articles &rarr;</a>
+        </div>
+
+        <div class="post-grid">
+          {relatedPosts.map((other) => (
+            <PostCard post={other} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</BaseLayout>

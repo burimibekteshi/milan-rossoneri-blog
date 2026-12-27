@@ -1,0 +1,631 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/admin.css';
+import { loadSiteData } from '../../lib/content-loader';
+
+const { settings, pages } = await loadSiteData();
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Editor CMS Portal | ${settings.siteName}`}
+  description="Private Firebase-authenticated CMS for managing blog articles, dropshipping & affiliate products, Base64 images, PayPal orders, and Cloudflare Pages builds."
+  canonicalPath="/admin"
+  noIndex={true}
+  hideChrome={true}
+>
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="container admin-topbar__inner">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <img src="/favicon.svg" alt="" width="28" height="28" aria-hidden="true" />
+          <div>
+            <strong style="font-family: var(--font-serif); font-size: 1.15rem;">
+              {settings.siteName} &mdash; Studio CMS
+            </strong>
+            <div style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-inverse-muted);">
+              Firebase Free Tier &bull; Base64 Media &bull; Static SEO Publisher
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;">
+          <a href="/" class="btn btn--outline btn--sm" style="color: #fff; border-color: rgba(255,255,255,0.28);">
+            View Live Site &nearr;
+          </a>
+          <button type="button" class="btn btn--primary btn--sm" id="admin-publish-hook-btn">
+            Publish Live to Cloudflare Pages
+          </button>
+          <button type="button" class="btn btn--outline btn--sm" id="admin-signout-btn" style="color: #fff; border-color: rgba(255,255,255,0.28);">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container" style="padding-block: 2rem;">
+      <div id="admin-toast" style="margin-bottom: 1rem;"></div>
+
+      <!-- Unconfigured Firebase Notice -->
+      <section id="admin-unconfigured" class="admin-panel" style="display: none; max-width: 740px; margin: 2rem auto;">
+        <span class="eyebrow">Firebase Setup Required</span>
+        <h1 style="font-size: 2rem; margin: 0.5rem 0 0.85rem;">Connect Your Firebase Spark (Free Tier) Project</h1>
+        <p style="color: var(--text-secondary);">
+          Your public static site is already live and SEO-ready using the built-in Rossoneri starter catalog.
+          To unlock the browser Admin CMS, Base64 Firestore uploads, PayPal order logging, and one-click publishing,
+          add your Firebase Web App credentials to <code>.env</code> (locally) and to
+          <strong>Cloudflare Pages &rarr; Settings &rarr; Environment Variables</strong>:
+        </p>
+        <pre style="background: var(--bg-ink); color: #f5f2eb; padding: 1rem; border-radius: 6px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.82rem;">PUBLIC_FIREBASE_API_KEY=...
+PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+PUBLIC_FIREBASE_APP_ID=...
+PUBLIC_PAYPAL_CLIENT_ID=...</pre>
+        <p style="font-size: 0.9rem; color: var(--text-secondary);">
+          Full step-by-step instructions (including setting your admin UID/email in <code>firestore.rules</code>) are in the repository <code>README.md</code>.
+        </p>
+      </section>
+
+      <!-- Auth Gate -->
+      <section id="admin-auth-gate" class="admin-panel" style="display: none; max-width: 460px; margin: 3rem auto;">
+        <span class="eyebrow">Restricted Studio Access</span>
+        <h1 style="font-size: 1.9rem; margin: 0.45rem 0 0.5rem;">Sign In to Editor CMS</h1>
+        <p style="font-size: 0.9rem; color: var(--text-secondary); margin: 0 0 1.25rem;">
+          Authenticate with your authorized Firebase Admin account to manage posts, products, Base64 images, and orders.
+        </p>
+
+        <div id="admin-auth-error" style="margin-bottom: 1rem;"></div>
+
+        <form id="admin-login-form" class="form-grid">
+          <div class="form-field">
+            <label for="admin-email">Admin Email</label>
+            <input class="input" id="admin-email" name="email" type="email" required autocomplete="username" />
+          </div>
+          <div class="form-field">
+            <label for="admin-password">Password</label>
+            <input class="input" id="admin-password" name="password" type="password" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn--primary btn--full">Sign In with Email</button>
+        </form>
+
+        <div style="text-align: center; margin-block: 1rem; font-size: 0.8rem; color: var(--text-muted);">
+          or
+        </div>
+
+        <button type="button" class="btn btn--outline btn--full" id="admin-google-signin">
+          Continue with Google
+        </button>
+      </section>
+
+      <!-- Authenticated CMS Workspace -->
+      <section id="admin-workspace" style="display: none;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem;">
+          <div style="font-size: 0.88rem; color: var(--text-secondary);">
+            Signed in as <strong id="admin-user-email" style="color: var(--text-primary);"></strong>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" id="admin-seed-btn">
+            Seed Starter Catalog to Firestore
+          </button>
+        </div>
+
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="admin-tab is-active" data-admin-tab="posts">Blog Posts</button>
+          <button type="button" class="admin-tab" data-admin-tab="products">Products (POD &amp; Affiliate)</button>
+          <button type="button" class="admin-tab" data-admin-tab="pages">Static Pages</button>
+          <button type="button" class="admin-tab" data-admin-tab="orders">PayPal Orders</button>
+          <button type="button" class="admin-tab" data-admin-tab="messages">Contact Inbox</button>
+          <button type="button" class="admin-tab" data-admin-tab="settings">Site Settings &amp; Deploy</button>
+        </div>
+
+        <!-- TAB 1: BLOG POSTS -->
+        <div data-admin-panel="posts">
+          <div class="admin-grid">
+            <div class="admin-panel">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.25rem;">Articles</h2>
+                <button type="button" class="btn btn--primary btn--sm" id="admin-new-post-btn">+ New Post</button>
+              </div>
+              <div class="admin-list" id="admin-post-list"></div>
+            </div>
+
+            <div class="admin-panel">
+              <form id="admin-post-form" class="form-grid">
+                <div class="admin-form-row">
+                  <div class="form-field">
+                    <label for="post-title">Article Title (H1)</label>
+                    <input class="input" id="post-title" name="title" required placeholder="How AC Milan's Press Breaks Low Blocks" />
+                  </div>
+                  <div class="form-field">
+                    <label for="post-slug">URL Slug (auto-generated if blank)</label>
+                    <input class="input" id="post-slug" name="slug" placeholder="ac-milan-midfield-press" />
+                  </div>
+                </div>
+
+                <div class="admin-form-row-3">
+                  <div class="form-field">
+                    <label for="post-category">Category</label>
+                    <input class="input" id="post-category" name="category" value="Tactics" />
+                  </div>
+                  <div class="form-field">
+                    <label for="post-status">Status</label>
+                    <select class="select" id="post-status" name="status">
+                      <option value="published">Published</option>
+                      <option value="draft">Draft</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="post-featured">Featured on Home</label>
+                    <select class="select" id="post-featured" name="featured">
+                      <option value="false">No</option>
+                      <option value="true">Yes (Cover Feature)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="admin-form-row">
+                  <div class="form-field">
+                    <label for="post-author">Author Name</label>
+                    <input class="input" id="post-author" name="authorName" value="Lorenzo Bellini" />
+                  </div>
+                  <div class="form-field">
+                    <label for="post-author-role">Author Role</label>
+                    <input class="input" id="post-author-role" name="authorRole" value="Chief Tactical Correspondent" />
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="post-excerpt">Excerpt / Lead Summary</label>
+                  <textarea class="textarea" id="post-excerpt" name="excerpt" style="min-height: 75px;" required></textarea>
+                </div>
+
+                <!-- Base64 Cover Image Compressor -->
+                <div class="admin-panel" style="background: var(--bg-canvas);">
+                  <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;">
+                    <img id="post-cover-preview" src="/media/san-siro-twilight-milan.webp" alt="Cover preview" style="width: 140px; height: 84px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-subtle);" />
+                    <div style="flex: 1; min-width: 220px;">
+                      <label for="post-cover-file" style="font-weight: 600; font-size: 0.88rem; display: block; margin-bottom: 0.35rem;">
+                        Cover Image (Auto-Compressed to WebP Base64 for Firestore)
+                      </label>
+                      <input type="file" id="post-cover-file" accept="image/*" />
+                      <div id="post-cover-stats" style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin-top: 0.35rem;"></div>
+                    </div>
+                  </div>
+                  <div class="form-field" style="margin-top: 0.75rem;">
+                    <label for="post-cover-alt">Image SEO Alt Text</label>
+                    <input class="input" id="post-cover-alt" name="coverImageAlt" placeholder="Descriptive alt text for Google Images & accessibility" />
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="post-content">Article Content (Markdown — H2/H3 automatically build Table of Contents)</label>
+                  <textarea class="textarea" id="post-content" name="content" style="min-height: 240px; font-family: var(--font-mono); font-size: 0.86rem;" required></textarea>
+                </div>
+
+                <div class="admin-form-row">
+                  <div class="form-field">
+                    <label for="post-tags">Tags (comma-separated)</label>
+                    <input class="input" id="post-tags" name="tags" placeholder="Serie A, Tactics, San Siro" />
+                  </div>
+                  <div class="form-field">
+                    <label for="post-related-products">Related Product Slugs (comma-separated)</label>
+                    <input class="input" id="post-related-products" name="relatedProductSlugs" placeholder="curva-geometry-heavyweight-tee, rossoneri-heritage-knit-scarf" />
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="post-faqs">FAQ Rich Snippets (one per line: Question | Answer)</label>
+                  <textarea class="textarea" id="post-faqs" name="faqs" style="min-height: 85px;" placeholder="Which metro line goes to San Siro? | Take the purple M5 line to San Siro Stadio."></textarea>
+                </div>
+
+                <!-- SEO Assistant -->
+                <div class="admin-panel" style="background: var(--bg-canvas);">
+                  <span class="eyebrow">SEO &amp; Google SERP Preview</span>
+                  <div class="admin-form-row" style="margin-top: 0.75rem;">
+                    <div class="form-field">
+                      <label for="post-meta-title">Meta Title (&le; 60 chars)</label>
+                      <input class="input" id="post-meta-title" name="metaTitle" />
+                    </div>
+                    <div class="form-field">
+                      <label for="post-focus-kw">Focus Keyword</label>
+                      <input class="input" id="post-focus-kw" name="focusKeyword" />
+                    </div>
+                  </div>
+                  <div class="form-field" style="margin-top: 0.75rem;">
+                    <label for="post-meta-desc">Meta Description (&le; 160 chars)</label>
+                    <textarea class="textarea" id="post-meta-desc" name="metaDescription" style="min-height: 68px;"></textarea>
+                  </div>
+                  <div id="post-seo-counters" style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin-block: 0.5rem;"></div>
+                  <div class="serp-preview">
+                    <div class="serp-preview__url" id="post-serp-url"></div>
+                    <div class="serp-preview__title" id="post-serp-title"></div>
+                    <p class="serp-preview__desc" id="post-serp-desc"></p>
+                  </div>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                  <button type="submit" class="btn btn--primary">Save Article to Firestore</button>
+                  <button type="button" class="btn btn--outline" id="admin-delete-post-btn">Delete Article</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PRODUCTS -->
+        <div data-admin-panel="products" style="display: none;">
+          <div class="admin-grid">
+            <div class="admin-panel">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.25rem;">Catalog</h2>
+                <button type="button" class="btn btn--primary btn--sm" id="admin-new-product-btn">+ New Product</button>
+              </div>
+              <div class="admin-list" id="admin-product-list"></div>
+            </div>
+
+            <div class="admin-panel">
+              <form id="admin-product-form" class="form-grid">
+                <div class="admin-form-row">
+                  <div class="form-field">
+                    <label for="prod-name">Product Name</label>
+                    <input class="input" id="prod-name" name="name" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-slug">URL Slug</label>
+                    <input class="input" id="prod-slug" name="slug" placeholder="auto-from-name" />
+                  </div>
+                </div>
+
+                <div class="admin-form-row-3">
+                  <div class="form-field">
+                    <label for="prod-type">Platform / Product Type</label>
+                    <select class="select" id="prod-type" name="productType">
+                      <option value="printify">Printify (Dropshipping)</option>
+                      <option value="printful">Printful (Dropshipping)</option>
+                      <option value="direct">Direct Stock</option>
+                      <option value="redbubble">Redbubble (External POD)</option>
+                      <option value="affiliate">Affiliate Product (External)</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-mode">Checkout Mode</label>
+                    <select class="select" id="prod-mode" name="fulfillmentMode">
+                      <option value="paypal">PayPal Checkout (On-Site)</option>
+                      <option value="external">External Affiliate / Partner Link</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-status">Status</label>
+                    <select class="select" id="prod-status" name="status">
+                      <option value="published">Published</option>
+                      <option value="draft">Draft</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="admin-form-row-3">
+                  <div class="form-field">
+                    <label for="prod-price">Price</label>
+                    <input class="input" id="prod-price" name="price" type="number" step="0.01" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-compare">Compare-at Price (optional)</label>
+                    <input class="input" id="prod-compare" name="compareAtPrice" type="number" step="0.01" />
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-currency">Currency</label>
+                    <select class="select" id="prod-currency" name="currency">
+                      <option value="EUR">EUR (&euro;)</option>
+                      <option value="USD">USD ($)</option>
+                      <option value="GBP">GBP (&pound;)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="admin-form-row-3">
+                  <div class="form-field">
+                    <label for="prod-sku">Base SKU</label>
+                    <input class="input" id="prod-sku" name="sku" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-category">Category</label>
+                    <input class="input" id="prod-category" name="category" value="Apparel" />
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-stock">Inventory</label>
+                    <select class="select" id="prod-stock" name="inStock">
+                      <option value="true">In Stock</option>
+                      <option value="false">Out of Stock</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Base64 Multi-Image Uploader -->
+                <div class="admin-panel" style="background: var(--bg-canvas);">
+                  <label for="product-images-file" style="font-weight: 600; font-size: 0.88rem; display: block; margin-bottom: 0.35rem;">
+                    Product Images (Auto-Compressed WebP Base64 &bull; Max 4 per product)
+                  </label>
+                  <input type="file" id="product-images-file" accept="image/*" multiple />
+                  <div id="product-doc-meter-label" style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin-top: 0.45rem;"></div>
+                  <div class="doc-meter"><div class="doc-meter__fill" id="product-doc-meter-fill" style="width: 0%;"></div></div>
+                  <div class="base64-preview-grid" id="product-images-grid"></div>
+                </div>
+
+                <div class="form-field">
+                  <label for="prod-short">Short Description</label>
+                  <textarea class="textarea" id="prod-short" name="shortDescription" style="min-height: 70px;" required></textarea>
+                </div>
+
+                <div class="form-field">
+                  <label for="prod-desc">Full Specifications (Markdown)</label>
+                  <textarea class="textarea" id="prod-desc" name="description" style="min-height: 160px; font-family: var(--font-mono); font-size: 0.85rem;"></textarea>
+                </div>
+
+                <div class="admin-form-row">
+                  <div class="form-field">
+                    <label for="prod-variants">Variants (1 per line: Label | +Price | SkuSuffix | ProviderVariantId)</label>
+                    <textarea class="textarea" id="prod-variants" name="variants" style="min-height: 95px; font-family: var(--font-mono); font-size: 0.82rem;" placeholder="Size M — Black | 0 | M | printify-12345"></textarea>
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-highlights">Key Highlights (1 per line)</label>
+                    <textarea class="textarea" id="prod-highlights" name="highlights" style="min-height: 95px;"></textarea>
+                  </div>
+                </div>
+
+                <!-- Dropshipping Metadata -->
+                <div class="admin-panel" style="background: var(--bg-canvas);">
+                  <span class="eyebrow">Dropshipping Fulfillment Metadata (Printify / Printful / Redbubble)</span>
+                  <div class="admin-form-row" style="margin-top: 0.75rem;">
+                    <div class="form-field">
+                      <label for="prod-ext-id">External Provider Product ID</label>
+                      <input class="input" id="prod-ext-id" name="externalProductId" placeholder="PRN-6710-..." />
+                    </div>
+                    <div class="form-field">
+                      <label for="prod-supplier-url">Supplier Dashboard URL</label>
+                      <input class="input" id="prod-supplier-url" name="supplierUrl" type="url" placeholder="https://printify.com/app/products/..." />
+                    </div>
+                  </div>
+                  <div class="admin-form-row" style="margin-top: 0.75rem;">
+                    <div class="form-field">
+                      <label for="prod-ship-note">Public Shipping Note</label>
+                      <input class="input" id="prod-ship-note" name="shippingNote" />
+                    </div>
+                    <div class="form-field">
+                      <label for="prod-fulfill-notes">Internal Fulfillment Notes</label>
+                      <input class="input" id="prod-fulfill-notes" name="fulfillmentNotes" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Affiliate / External Link Metadata -->
+                <div class="admin-panel" style="background: var(--bg-canvas);">
+                  <span class="eyebrow">Affiliate &amp; Redbubble Outbound Link (rel="sponsored")</span>
+                  <div class="admin-form-row-3" style="margin-top: 0.75rem;">
+                    <div class="form-field">
+                      <label for="prod-aff-url">Outbound Product URL</label>
+                      <input class="input" id="prod-aff-url" name="affiliateUrl" type="url" placeholder="https://..." />
+                    </div>
+                    <div class="form-field">
+                      <label for="prod-aff-net">Partner / Network Name</label>
+                      <input class="input" id="prod-aff-net" name="affiliateNetwork" placeholder="Redbubble, Amazon Associates..." />
+                    </div>
+                    <div class="form-field">
+                      <label for="prod-aff-cta">CTA Button Label</label>
+                      <input class="input" id="prod-aff-cta" name="affiliateCtaLabel" placeholder="Buy on Redbubble" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="admin-form-row-3">
+                  <div class="form-field">
+                    <label for="prod-meta-title">SEO Meta Title</label>
+                    <input class="input" id="prod-meta-title" name="metaTitle" />
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-meta-desc">SEO Meta Description</label>
+                    <input class="input" id="prod-meta-desc" name="metaDescription" />
+                  </div>
+                  <div class="form-field">
+                    <label for="prod-tags">Tags (comma-separated)</label>
+                    <input class="input" id="prod-tags" name="tags" />
+                  </div>
+                </div>
+
+                <input type="hidden" name="brand" />
+                <input type="hidden" name="featured" value="true" />
+                <input type="hidden" name="productionTime" />
+                <input type="hidden" name="focusKeyword" />
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                  <button type="submit" class="btn btn--primary">Save Product to Firestore</button>
+                  <button type="button" class="btn btn--outline" id="admin-delete-product-btn">Delete Product</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: STATIC PAGES -->
+        <div data-admin-panel="pages" style="display: none;">
+          <div class="admin-grid">
+            <div class="admin-panel">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.25rem;">Static Pages</h2>
+                <button type="button" class="btn btn--primary btn--sm" id="admin-new-page-btn">+ New Page</button>
+              </div>
+              <div class="admin-list" id="admin-page-list"></div>
+            </div>
+
+            <div class="admin-panel">
+              <form id="admin-page-form" class="form-grid">
+                <div class="admin-form-row">
+                  <div class="form-field">
+                    <label for="page-title">Page Title</label>
+                    <input class="input" id="page-title" name="title" required />
+                  </div>
+                  <div class="form-field">
+                    <label for="page-slug">URL Slug (e.g. about, san-siro-tickets)</label>
+                    <input class="input" id="page-slug" name="slug" required />
+                  </div>
+                </div>
+
+                <div class="admin-form-row-3">
+                  <div class="form-field">
+                    <label for="page-eyebrow">Eyebrow Label</label>
+                    <input class="input" id="page-eyebrow" name="eyebrow" />
+                  </div>
+                  <div class="form-field">
+                    <label for="page-nav">Navigation Placement</label>
+                    <select class="select" id="page-nav" name="navPlacement">
+                      <option value="header">Header Navigation</option>
+                      <option value="footer">Footer Links</option>
+                      <option value="none">Standalone (Unlisted)</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label for="page-status">Status</label>
+                    <select class="select" id="page-status" name="status">
+                      <option value="published">Published</option>
+                      <option value="draft">Draft</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="page-subtitle">Subtitle / Lead</label>
+                  <input class="input" id="page-subtitle" name="subtitle" />
+                </div>
+
+                <div class="form-field">
+                  <label for="page-content">Page Content (Markdown)</label>
+                  <textarea class="textarea" id="page-content" name="content" style="min-height: 220px; font-family: var(--font-mono); font-size: 0.85rem;"></textarea>
+                </div>
+
+                <div class="admin-form-row">
+                  <div class="form-field">
+                    <label for="page-meta-title">SEO Meta Title</label>
+                    <input class="input" id="page-meta-title" name="metaTitle" />
+                  </div>
+                  <div class="form-field">
+                    <label for="page-meta-desc">SEO Meta Description</label>
+                    <input class="input" id="page-meta-desc" name="metaDescription" />
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem;">
+                  <button type="submit" class="btn btn--primary">Save Static Page</button>
+                  <button type="button" class="btn btn--outline" id="admin-delete-page-btn">Delete Page</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: PAYPAL ORDERS -->
+        <div data-admin-panel="orders" style="display: none;">
+          <div class="admin-panel">
+            <h2 style="font-size: 1.45rem; margin-bottom: 1rem;">PayPal Orders &amp; Dropship Fulfillment Queue</h2>
+            <div id="admin-order-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 5: MESSAGES -->
+        <div data-admin-panel="messages" style="display: none;">
+          <div class="admin-panel">
+            <h2 style="font-size: 1.45rem; margin-bottom: 1rem;">Contact Form Inbox</h2>
+            <div id="admin-message-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: SITE SETTINGS -->
+        <div data-admin-panel="settings" style="display: none;">
+          <div class="admin-panel" style="max-width: 820px;">
+            <h2 style="font-size: 1.45rem; margin-bottom: 1rem;">Site, Currency, PayPal &amp; Cloudflare Pages Settings</h2>
+            <form id="admin-settings-form" class="form-grid">
+              <div class="admin-form-row">
+                <div class="form-field">
+                  <label for="set-name">Website Name</label>
+                  <input class="input" id="set-name" name="siteName" required />
+                </div>
+                <div class="form-field">
+                  <label for="set-url">Canonical Production URL</label>
+                  <input class="input" id="set-url" name="siteUrl" type="url" required />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="set-tagline">Editorial Tagline</label>
+                <input class="input" id="set-tagline" name="tagline" />
+              </div>
+
+              <div class="form-field">
+                <label for="set-desc">Default SEO Site Description</label>
+                <textarea class="textarea" id="set-desc" name="siteDescription" style="min-height: 75px;"></textarea>
+              </div>
+
+              <div class="admin-form-row-3">
+                <div class="form-field">
+                  <label for="set-currency">Default Store Currency</label>
+                  <select class="select" id="set-currency" name="defaultCurrency">
+                    <option value="EUR">EUR (&euro;)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="GBP">GBP (&pound;)</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="set-ship">Flat Shipping Rate</label>
+                  <input class="input" id="set-ship" name="shippingFlatRate" type="number" step="0.01" />
+                </div>
+                <div class="form-field">
+                  <label for="set-free">Free Shipping Threshold</label>
+                  <input class="input" id="set-free" name="freeShippingThreshold" type="number" step="0.01" />
+                </div>
+              </div>
+
+              <div class="admin-form-row">
+                <div class="form-field">
+                  <label for="set-paypal-id">PayPal Client ID (Public SDK)</label>
+                  <input class="input" id="set-paypal-id" name="paypalClientId" placeholder="AZ..." />
+                </div>
+                <div class="form-field">
+                  <label for="set-paypal-mode">PayPal Environment</label>
+                  <select class="select" id="set-paypal-mode" name="paypalMode">
+                    <option value="sandbox">Sandbox (Testing)</option>
+                    <option value="live">Live (Production)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="set-email">Contact Email</label>
+                <input class="input" id="set-email" name="contactEmail" type="email" />
+              </div>
+
+              <div class="form-field">
+                <label for="set-disclosure">Affiliate Disclosure Banner</label>
+                <textarea class="textarea" id="set-disclosure" name="affiliateDisclosureBanner" style="min-height: 75px;"></textarea>
+              </div>
+
+              <div class="admin-panel" style="background: var(--bg-canvas);">
+                <span class="eyebrow">Private Admin-Only Trigger</span>
+                <div class="form-field" style="margin-top: 0.65rem;">
+                  <label for="set-hook">Cloudflare Pages Deploy Hook URL (stored privately in <code>admin_settings/private</code>)</label>
+                  <input class="input" id="set-hook" name="deployHookUrl" type="url" placeholder="https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/..." />
+                </div>
+              </div>
+
+              <div>
+                <button type="submit" class="btn btn--primary">Save Site Settings</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { initAdminApp } from '../../scripts/admin-app';
+  initAdminApp();
+</script>

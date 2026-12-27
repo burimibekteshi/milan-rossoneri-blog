@@ -1,0 +1,694 @@
+rules_version = '2';
+
+// ===============================================================
+// Milan Rossoneri's Blog — Cloud Firestore Security Rules
+// ===============================================================
+//
+// HOW TO PROVISION YOUR ADMIN ACCOUNT (Firebase Console):
+//   1. Sign in once to `/admin` (or create your user in Firebase Console ->
+//      Authentication -> Users) and make sure your email is verified.
+//      (Google Sign-In accounts have `email_verified: true` automatically.)
+//   2. Copy your Authentication User UID from Firebase Console -> Authentication.
+//   3. Open Firebase Console -> Firestore Database -> Data -> Start collection:
+//        - Collection ID: `admins`
+//        - Document ID:   `<YOUR_FIREBASE_AUTH_UID>`
+//        - Fields:        `role` (string) = `"admin"`, `email` (string) = `"you@example.com"`
+//   4. Alternatively, set custom claim `{ admin: true }` via Firebase Admin SDK.
+//   NOTE: Client writes to `/admins/{uid}` are ALWAYS denied (`allow write: if false;`)
+//         so no user can self-escalate privileges from the browser.
+//
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: admins
+// Document ID: {uid} (Firebase Auth UID, provisioned out-of-band only)
+// Fields:
+//   - Any admin metadata managed in Firebase Console / Admin SDK
+// Access: Owner-only read (`request.auth.uid == uid`), all client writes denied.
+//
+// Collection: posts
+// Document ID: {slug}
+// Fields:
+//   - slug: string (required, immutable, matches doc ID, 1..160 chars)
+//   - title: string (required, 1..200 chars)
+//   - excerpt: string (optional, 0..1000 chars)
+//   - content: string (optional, 0..200000 chars, Markdown)
+//   - category: string (optional, 0..100 chars)
+//   - tags: list<string> (optional, max 30 items)
+//   - authorName: string (optional, 0..120 chars)
+//   - authorRole: string (optional, 0..120 chars)
+//   - publishedAt: string (optional, ISO 8601 date string, 1..64 chars)
+//   - updatedAt: string (required, ISO 8601 date string, 1..64 chars)
+//   - status: string (required, 'published' | 'draft')
+//   - featured: bool (optional)
+//   - coverImage: map { dataUrl, alt, width?, height? } (optional)
+//   - seo: map { metaTitle?, metaDescription?, focusKeyword?, canonicalUrl?, noIndex? } (optional)
+//   - faqs: list<map { question, answer }> (optional, max 30 items)
+//   - relatedProductSlugs: list<string> (optional, max 20 items)
+//
+// Collection: products
+// Document ID: {slug}
+// Fields:
+//   - slug: string (required, immutable, matches doc ID, 1..160 chars)
+//   - name: string (required, 1..200 chars)
+//   - shortDescription: string (optional, 0..1000 chars)
+//   - description: string (optional, 0..100000 chars)
+//   - category: string (optional, 0..100 chars)
+//   - tags: list<string> (optional, max 30 items)
+//   - sku: string (optional, 0..80 chars)
+//   - brand: string (optional, 0..120 chars)
+//   - productType: string (required, 'direct' | 'printify' | 'printful' | 'redbubble' | 'affiliate')
+//   - fulfillmentMode: string (required, 'paypal' | 'external')
+//   - price: number (required, 0..1000000)
+//   - compareAtPrice: number | null (optional, null or 0..1000000)
+//   - currency: string (optional, 'EUR' | 'USD' | 'GBP')
+//   - inStock: bool (optional)
+//   - shippingNote: string (optional, 0..300 chars)
+//   - variants: list<map> (optional, max 50 items)
+//   - dropshipMeta: map (optional)
+//   - affiliateUrl: string (optional, empty or http(s) URL, max 1000 chars)
+//   - affiliateNetwork: string (optional, 0..120 chars)
+//   - affiliateCtaLabel: string (optional, 0..120 chars)
+//   - images: list<map> (optional, max 6 items)
+//   - highlights: list<string> (optional, max 20 items)
+//   - seo: map (optional)
+//   - status: string (required, 'published' | 'draft')
+//   - featured: bool (optional)
+//   - createdAt: string (optional, ISO 8601 date string, 1..64 chars)
+//   - updatedAt: string (required, ISO 8601 date string, 1..64 chars)
+//
+// Collection: pages
+// Document ID: {slug}
+// Fields:
+//   - slug: string (required, immutable, matches doc ID, 1..160 chars)
+//   - title: string (required, 1..200 chars)
+//   - subtitle: string (optional, 0..500 chars)
+//   - eyebrow: string (optional, 0..120 chars)
+//   - content: string (optional, 0..200000 chars)
+//   - navPlacement: string (required, 'header' | 'footer' | 'none')
+//   - status: string (required, 'published' | 'draft')
+//   - updatedAt: string (required, ISO 8601 date string, 1..64 chars)
+//   - seo: map (optional)
+//
+// Collection: settings
+// Document ID: site (public non-sensitive site configuration only)
+// Fields:
+//   - siteName, tagline, siteDescription, siteUrl, defaultCurrency,
+//     currencySymbol, paypalClientId, paypalMode, contactEmail,
+//     shippingFlatRate, freeShippingThreshold, affiliateDisclosureBanner,
+//     socialLinks
+//
+// Collection: admin_settings
+// Document ID: {docId} (e.g., 'private' holding Cloudflare Pages Deploy Hook URL)
+// Fields:
+//   - deployHookUrl: string (optional, empty or http(s) URL, max 1000 chars)
+//   - updatedAt: string (optional, ISO 8601 date string, 1..64 chars)
+//
+// Collection: orders
+// Document ID: auto-generated {orderId}
+// Fields:
+//   - orderNumber: string (required, immutable, 1..64 chars)
+//   - paypalOrderId: string (required, immutable, 1..128 chars)
+//   - paypalPayerEmail: string (required, immutable, empty or valid email, 0..160 chars)
+//   - paypalPayerName: string (required, immutable, 1..160 chars)
+//   - paypalStatus: string (required, immutable, 1..64 chars)
+//   - currency: string (required, immutable, 'EUR' | 'USD' | 'GBP')
+//   - subtotal: number (required, immutable, 0..1000000)
+//   - shipping: number (required, immutable, 0..100000)
+//   - total: number (required, immutable, > 0 && <= 1100000, matches subtotal + shipping)
+//   - items: list<map> (required, immutable, 1..50 items)
+//   - shippingAddress: map (required, immutable)
+//   - fulfillmentStatus: string (required; 'pending' on create; enum on admin update)
+//   - fulfillmentNotes: string (admin-only optional on update, 0..2000 chars)
+//   - createdAt: string (required, immutable, ISO 8601 date string, 1..64 chars)
+//
+// Collection: contact_messages
+// Document ID: auto-generated {messageId}
+// Fields:
+//   - name: string (required, 1..120 chars)
+//   - email: string (required, valid email, 3..160 chars)
+//   - subject: string (required, 1..150 chars)
+//   - message: string (required, 1..3000 chars)
+//   - createdAt: string (required, ISO 8601 date string, 1..64 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Core Auth & Authorization Helpers
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isEmailVerified() {
+      return isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
+    }
+
+    function hasAdminClaim() {
+      return isEmailVerified() &&
+        'admin' in request.auth.token &&
+        request.auth.token.admin == true;
+    }
+
+    function hasAdminDoc() {
+      return isEmailVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return hasAdminClaim() || hasAdminDoc();
+    }
+
+    // ===============================================================
+    // Generic Schema & Field Validation Helpers
+    // ===============================================================
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 1000 &&
+        (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidOptionalUrl(data, field, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() <= maxLen &&
+         (data[field] == '' || isValidUrl(data[field])));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 160 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 1 &&
+        dateStr.size() <= 64 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?(Z|[+-]\\d{2}:\\d{2})$");
+    }
+
+    function isValidCurrency(code) {
+      return code in ['EUR', 'USD', 'GBP'];
+    }
+
+    function isValidPublishStatus(status) {
+      return status in ['published', 'draft'];
+    }
+
+    function isValidProductType(productType) {
+      return productType in ['direct', 'printify', 'printful', 'redbubble', 'affiliate'];
+    }
+
+    function isValidFulfillmentMode(mode) {
+      return mode in ['paypal', 'external'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['pending', 'sent_to_supplier', 'shipped', 'delivered', 'cancelled'];
+    }
+
+    // ===============================================================
+    // Nested Object Validators
+    // ===============================================================
+
+    function isValidSeo(seo) {
+      return seo is map &&
+        seo.keys().hasOnly(['metaTitle', 'metaDescription', 'focusKeyword', 'canonicalUrl', 'noIndex']) &&
+        isValidOptionalString(seo, 'metaTitle', 0, 200) &&
+        isValidOptionalString(seo, 'metaDescription', 0, 500) &&
+        isValidOptionalString(seo, 'focusKeyword', 0, 120) &&
+        isValidOptionalUrl(seo, 'canonicalUrl', 500) &&
+        (!('noIndex' in seo) || seo.noIndex is bool);
+    }
+
+    function isValidMediaImage(img) {
+      return img is map &&
+        img.keys().hasOnly(['dataUrl', 'alt', 'width', 'height']) &&
+        img.keys().hasAll(['dataUrl', 'alt']) &&
+        isValidString(img.dataUrl, 1, 400000) &&
+        (img.dataUrl.matches("^/media/.*") ||
+         img.dataUrl.matches("^https://.*") ||
+         img.dataUrl.matches("^data:image/(webp|jpeg|jpg|png|avif|gif);base64,.*")) &&
+        isValidString(img.alt, 0, 300) &&
+        (!('width' in img) || (img.width is number && img.width > 0 && img.width <= 10000)) &&
+        (!('height' in img) || (img.height is number && img.height > 0 && img.height <= 10000));
+    }
+
+    function isValidFaqItem(faq) {
+      return faq is map &&
+        faq.keys().hasOnly(['question', 'answer']) &&
+        faq.keys().hasAll(['question', 'answer']) &&
+        isValidString(faq.question, 1, 300) &&
+        isValidString(faq.answer, 1, 2000);
+    }
+
+    function isValidProductVariant(v) {
+      return v is map &&
+        v.keys().hasOnly(['id', 'label', 'priceDelta', 'skuSuffix', 'providerVariantId']) &&
+        v.keys().hasAll(['id', 'label']) &&
+        isValidString(v.id, 1, 64) &&
+        isValidString(v.label, 1, 160) &&
+        (!('priceDelta' in v) || (v.priceDelta is number && v.priceDelta >= -10000 && v.priceDelta <= 100000)) &&
+        isValidOptionalString(v, 'skuSuffix', 0, 40) &&
+        isValidOptionalString(v, 'providerVariantId', 0, 120);
+    }
+
+    function isValidDropshipMeta(meta) {
+      return meta is map &&
+        meta.keys().hasOnly([
+          'providerName',
+          'externalProductId',
+          'supplierUrl',
+          'productionTime',
+          'fulfillmentNotes'
+        ]) &&
+        isValidOptionalString(meta, 'providerName', 0, 100) &&
+        isValidOptionalString(meta, 'externalProductId', 0, 160) &&
+        isValidOptionalUrl(meta, 'supplierUrl', 1000) &&
+        isValidOptionalString(meta, 'productionTime', 0, 120) &&
+        isValidOptionalString(meta, 'fulfillmentNotes', 0, 2000);
+    }
+
+    function isValidSocialLinks(links) {
+      return links is map &&
+        links.keys().hasOnly(['x', 'instagram', 'youtube']) &&
+        isValidOptionalUrl(links, 'x', 500) &&
+        isValidOptionalUrl(links, 'instagram', 500) &&
+        isValidOptionalUrl(links, 'youtube', 500);
+    }
+
+    function isValidOrderItem(item) {
+      return item is map &&
+        item.keys().hasOnly([
+          'productSlug',
+          'name',
+          'sku',
+          'productType',
+          'variantLabel',
+          'quantity',
+          'unitPrice',
+          'externalProductId',
+          'supplierUrl'
+        ]) &&
+        item.keys().hasAll([
+          'productSlug',
+          'name',
+          'sku',
+          'productType',
+          'variantLabel',
+          'quantity',
+          'unitPrice'
+        ]) &&
+        isValidString(item.productSlug, 1, 160) &&
+        isValidString(item.name, 1, 200) &&
+        isValidString(item.sku, 0, 80) &&
+        isValidProductType(item.productType) &&
+        isValidString(item.variantLabel, 0, 160) &&
+        item.quantity is int && item.quantity >= 1 && item.quantity <= 100 &&
+        item.unitPrice is number && item.unitPrice >= 0 && item.unitPrice <= 100000 &&
+        isValidOptionalString(item, 'externalProductId', 0, 160) &&
+        isValidOptionalUrl(item, 'supplierUrl', 1000);
+    }
+
+    function isValidShippingAddress(addr) {
+      return addr is map &&
+        addr.keys().hasOnly(['fullName', 'line1', 'line2', 'city', 'state', 'postalCode', 'countryCode']) &&
+        addr.keys().hasAll(['fullName', 'line1', 'city', 'postalCode', 'countryCode']) &&
+        isValidString(addr.fullName, 1, 160) &&
+        isValidString(addr.line1, 0, 200) &&
+        isValidOptionalString(addr, 'line2', 0, 200) &&
+        isValidString(addr.city, 0, 120) &&
+        isValidOptionalString(addr, 'state', 0, 120) &&
+        isValidString(addr.postalCode, 0, 40) &&
+        isValidString(addr.countryCode, 0, 10);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidPost(data, docSlug) {
+      return hasOnlyAllowedFields(data, [
+          'slug',
+          'title',
+          'excerpt',
+          'content',
+          'category',
+          'tags',
+          'authorName',
+          'authorRole',
+          'publishedAt',
+          'updatedAt',
+          'status',
+          'featured',
+          'coverImage',
+          'seo',
+          'faqs',
+          'relatedProductSlugs'
+        ]) &&
+        hasRequiredFields(data, ['slug', 'title', 'status', 'updatedAt']) &&
+        isValidString(data.slug, 1, 160) &&
+        data.slug == docSlug &&
+        isValidString(data.title, 1, 200) &&
+        isValidPublishStatus(data.status) &&
+        isValidDateString(data.updatedAt) &&
+        (!('publishedAt' in data) || isValidDateString(data.publishedAt)) &&
+        isValidOptionalString(data, 'excerpt', 0, 1000) &&
+        isValidOptionalString(data, 'content', 0, 200000) &&
+        isValidOptionalString(data, 'category', 0, 100) &&
+        (!('tags' in data) || (isValidList(data.tags, 30) && (data.tags.size() == 0 || isValidString(data.tags[0], 1, 80)))) &&
+        isValidOptionalString(data, 'authorName', 0, 120) &&
+        isValidOptionalString(data, 'authorRole', 0, 120) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('coverImage' in data) || isValidMediaImage(data.coverImage)) &&
+        (!('seo' in data) || isValidSeo(data.seo)) &&
+        (!('faqs' in data) || (isValidList(data.faqs, 30) && (data.faqs.size() == 0 || isValidFaqItem(data.faqs[0])))) &&
+        (!('relatedProductSlugs' in data) || (isValidList(data.relatedProductSlugs, 20) && (data.relatedProductSlugs.size() == 0 || isValidString(data.relatedProductSlugs[0], 1, 160))));
+    }
+
+    function isValidProduct(data, docSlug) {
+      return hasOnlyAllowedFields(data, [
+          'slug',
+          'name',
+          'shortDescription',
+          'description',
+          'category',
+          'tags',
+          'sku',
+          'brand',
+          'productType',
+          'fulfillmentMode',
+          'price',
+          'compareAtPrice',
+          'currency',
+          'inStock',
+          'shippingNote',
+          'variants',
+          'dropshipMeta',
+          'affiliateUrl',
+          'affiliateNetwork',
+          'affiliateCtaLabel',
+          'images',
+          'highlights',
+          'seo',
+          'status',
+          'featured',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'slug',
+          'name',
+          'price',
+          'productType',
+          'fulfillmentMode',
+          'status',
+          'updatedAt'
+        ]) &&
+        isValidString(data.slug, 1, 160) &&
+        data.slug == docSlug &&
+        isValidString(data.name, 1, 200) &&
+        data.price is number && data.price >= 0 && data.price <= 1000000 &&
+        (!('compareAtPrice' in data) ||
+         data.compareAtPrice == null ||
+         (data.compareAtPrice is number && data.compareAtPrice >= 0 && data.compareAtPrice <= 1000000)) &&
+        isValidProductType(data.productType) &&
+        isValidFulfillmentMode(data.fulfillmentMode) &&
+        isValidPublishStatus(data.status) &&
+        (!('currency' in data) || isValidCurrency(data.currency)) &&
+        (!('inStock' in data) || data.inStock is bool) &&
+        (!('featured' in data) || data.featured is bool) &&
+        isValidOptionalString(data, 'shortDescription', 0, 1000) &&
+        isValidOptionalString(data, 'description', 0, 100000) &&
+        isValidOptionalString(data, 'category', 0, 100) &&
+        (!('tags' in data) || (isValidList(data.tags, 30) && (data.tags.size() == 0 || isValidString(data.tags[0], 1, 80)))) &&
+        isValidOptionalString(data, 'sku', 0, 80) &&
+        isValidOptionalString(data, 'brand', 0, 120) &&
+        isValidOptionalString(data, 'shippingNote', 0, 300) &&
+        (!('variants' in data) || (isValidList(data.variants, 50) && (data.variants.size() == 0 || isValidProductVariant(data.variants[0])))) &&
+        (!('dropshipMeta' in data) || isValidDropshipMeta(data.dropshipMeta)) &&
+        isValidOptionalUrl(data, 'affiliateUrl', 1000) &&
+        isValidOptionalString(data, 'affiliateNetwork', 0, 120) &&
+        isValidOptionalString(data, 'affiliateCtaLabel', 0, 120) &&
+        (!('images' in data) || (isValidList(data.images, 6) && (data.images.size() == 0 || isValidMediaImage(data.images[0])))) &&
+        (!('highlights' in data) || (isValidList(data.highlights, 20) && (data.highlights.size() == 0 || isValidString(data.highlights[0], 1, 300)))) &&
+        (!('seo' in data) || isValidSeo(data.seo)) &&
+        (!('createdAt' in data) || isValidDateString(data.createdAt)) &&
+        isValidDateString(data.updatedAt);
+    }
+
+    function isValidPage(data, docSlug) {
+      return hasOnlyAllowedFields(data, [
+          'slug',
+          'title',
+          'subtitle',
+          'eyebrow',
+          'content',
+          'navPlacement',
+          'status',
+          'updatedAt',
+          'seo'
+        ]) &&
+        hasRequiredFields(data, ['slug', 'title', 'navPlacement', 'status', 'updatedAt']) &&
+        isValidString(data.slug, 1, 160) &&
+        data.slug == docSlug &&
+        isValidString(data.title, 1, 200) &&
+        isValidOptionalString(data, 'subtitle', 0, 500) &&
+        isValidOptionalString(data, 'eyebrow', 0, 120) &&
+        isValidOptionalString(data, 'content', 0, 200000) &&
+        data.navPlacement in ['header', 'footer', 'none'] &&
+        isValidPublishStatus(data.status) &&
+        isValidDateString(data.updatedAt) &&
+        (!('seo' in data) || isValidSeo(data.seo));
+    }
+
+    function isValidSiteSettings(data) {
+      return hasOnlyAllowedFields(data, [
+          'siteName',
+          'tagline',
+          'siteDescription',
+          'siteUrl',
+          'defaultCurrency',
+          'currencySymbol',
+          'paypalClientId',
+          'paypalMode',
+          'contactEmail',
+          'shippingFlatRate',
+          'freeShippingThreshold',
+          'affiliateDisclosureBanner',
+          'socialLinks'
+        ]) &&
+        hasRequiredFields(data, ['siteName', 'defaultCurrency', 'paypalMode']) &&
+        isValidString(data.siteName, 1, 120) &&
+        isValidOptionalString(data, 'tagline', 0, 240) &&
+        isValidOptionalString(data, 'siteDescription', 0, 1000) &&
+        isValidOptionalUrl(data, 'siteUrl', 500) &&
+        isValidCurrency(data.defaultCurrency) &&
+        isValidOptionalString(data, 'currencySymbol', 1, 5) &&
+        isValidOptionalString(data, 'paypalClientId', 0, 250) &&
+        data.paypalMode in ['sandbox', 'live'] &&
+        (!('contactEmail' in data) || (data.contactEmail is string && (data.contactEmail == '' || isValidEmail(data.contactEmail)))) &&
+        (!('shippingFlatRate' in data) || (data.shippingFlatRate is number && data.shippingFlatRate >= 0 && data.shippingFlatRate <= 10000)) &&
+        (!('freeShippingThreshold' in data) || (data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 && data.freeShippingThreshold <= 100000)) &&
+        isValidOptionalString(data, 'affiliateDisclosureBanner', 0, 1000) &&
+        (!('socialLinks' in data) || isValidSocialLinks(data.socialLinks));
+    }
+
+    function isValidAdminSettings(data) {
+      return hasOnlyAllowedFields(data, ['deployHookUrl', 'updatedAt']) &&
+        isValidOptionalUrl(data, 'deployHookUrl', 1000) &&
+        (!('updatedAt' in data) || isValidDateString(data.updatedAt));
+    }
+
+    function isValidOrderCreate(data) {
+      return hasOnlyAllowedFields(data, [
+          'orderNumber',
+          'paypalOrderId',
+          'paypalPayerEmail',
+          'paypalPayerName',
+          'paypalStatus',
+          'currency',
+          'subtotal',
+          'shipping',
+          'total',
+          'items',
+          'shippingAddress',
+          'fulfillmentStatus',
+          'createdAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'orderNumber',
+          'paypalOrderId',
+          'paypalPayerEmail',
+          'paypalPayerName',
+          'paypalStatus',
+          'currency',
+          'subtotal',
+          'shipping',
+          'total',
+          'items',
+          'shippingAddress',
+          'fulfillmentStatus',
+          'createdAt'
+        ]) &&
+        isValidString(data.orderNumber, 1, 64) &&
+        isValidString(data.paypalOrderId, 1, 128) &&
+        data.paypalPayerEmail is string &&
+        data.paypalPayerEmail.size() <= 160 &&
+        (data.paypalPayerEmail == '' || isValidEmail(data.paypalPayerEmail)) &&
+        isValidString(data.paypalPayerName, 1, 160) &&
+        isValidString(data.paypalStatus, 1, 64) &&
+        isValidCurrency(data.currency) &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 1000000 &&
+        data.shipping is number && data.shipping >= 0 && data.shipping <= 100000 &&
+        data.total is number && data.total > 0 && data.total <= 1100000 &&
+        math.abs((data.subtotal + data.shipping) - data.total) < 0.02 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        isValidOrderItem(data.items[0]) &&
+        isValidShippingAddress(data.shippingAddress) &&
+        data.fulfillmentStatus == 'pending' &&
+        isValidDateString(data.createdAt);
+    }
+
+    function isValidOrderUpdate(data) {
+      return hasOnlyAllowedFields(data, [
+          'orderNumber',
+          'paypalOrderId',
+          'paypalPayerEmail',
+          'paypalPayerName',
+          'paypalStatus',
+          'currency',
+          'subtotal',
+          'shipping',
+          'total',
+          'items',
+          'shippingAddress',
+          'fulfillmentStatus',
+          'fulfillmentNotes',
+          'createdAt'
+        ]) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fulfillmentStatus',
+          'fulfillmentNotes'
+        ]) &&
+        isValidOrderStatus(data.fulfillmentStatus) &&
+        isValidOptionalString(data, 'fulfillmentNotes', 0, 2000);
+    }
+
+    function isValidContactMessage(data) {
+      return hasOnlyAllowedFields(data, ['name', 'email', 'subject', 'message', 'createdAt']) &&
+        hasRequiredFields(data, ['name', 'email', 'subject', 'message', 'createdAt']) &&
+        isValidString(data.name, 1, 120) &&
+        isValidEmail(data.email) &&
+        isValidString(data.subject, 1, 150) &&
+        isValidString(data.message, 1, 3000) &&
+        isValidDateString(data.createdAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Admin registry: provisioned out-of-band in Firebase Console or Admin SDK.
+    // Users may only check their own record; all client writes are forbidden.
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // Editorial blog posts: published posts readable publicly, drafts & writes admin-only.
+    match /posts/{slug} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidPost(request.resource.data, slug);
+      allow update: if isAdmin() && isValidPost(request.resource.data, slug);
+      allow delete: if isAdmin();
+    }
+
+    // Storefront products: published items readable publicly, drafts & writes admin-only.
+    match /products/{slug} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidProduct(request.resource.data, slug);
+      allow update: if isAdmin() && isValidProduct(request.resource.data, slug);
+      allow delete: if isAdmin();
+    }
+
+    // Static CMS pages: published pages readable publicly, drafts & writes admin-only.
+    match /pages/{slug} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidPage(request.resource.data, slug);
+      allow update: if isAdmin() && isValidPage(request.resource.data, slug);
+      allow delete: if isAdmin();
+    }
+
+    // Public non-sensitive site configuration (branding, currency, public PayPal client ID).
+    match /settings/site {
+      allow read: if true;
+      allow create: if isAdmin() && isValidSiteSettings(request.resource.data);
+      allow update: if isAdmin() && isValidSiteSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Private admin configuration (Cloudflare Pages Deploy Hook URL).
+    match /admin_settings/{docId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidAdminSettings(request.resource.data);
+      allow update: if isAdmin() && isValidAdminSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Append-only guest checkout orders; PII & fulfillment management restricted to admins.
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+      allow create: if isValidOrderCreate(request.resource.data);
+      allow update: if isAdmin() && isValidOrderUpdate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Append-only public contact form submissions; inbox reading/deletion restricted to admins.
+    match /contact_messages/{messageId} {
+      allow read: if isAdmin();
+      allow create: if isValidContactMessage(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Default deny-all fallback for any unspecified collections or nested subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

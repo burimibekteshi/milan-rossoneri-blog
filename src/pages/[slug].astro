@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSiteData } from '../lib/content-loader';
+import { renderSeoMarkdown } from '../lib/markdown';
+import { buildBreadcrumbSchema } from '../lib/seo';
+
+export async function getStaticPaths() {
+  const { pages } = await loadSiteData();
+  const reserved = new Set(['blog', 'shop', 'admin', 'search', '404']);
+  return pages
+    .filter((p) => !reserved.has(p.slug))
+    .map((page) => ({
+      params: { slug: page.slug },
+      props: { page },
+    }));
+}
+
+const { page } = Astro.props;
+const { settings, pages } = await loadSiteData();
+const rendered = renderSeoMarkdown(page.content);
+
+const seoTitle = page.seo?.metaTitle || `${page.title} | ${settings.siteName}`;
+const seoDesc = page.seo?.metaDescription || page.subtitle;
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: page.title, path: `/${page.slug}` },
+    ],
+    settings.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={seoTitle}
+  description={seoDesc}
+  canonicalPath={`/${page.slug}`}
+  canonicalUrl={page.seo?.canonicalUrl}
+  noIndex={Boolean(page.seo?.noIndex)}
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">{page.title}</span>
+      </nav>
+
+      {page.eyebrow && <span class="eyebrow">{page.eyebrow}</span>}
+      <h1>{page.title}</h1>
+      {page.subtitle && <p class="page-banner__lead">{page.subtitle}</p>}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow">
+      <div class="prose" set:html={rendered.html} />
+
+      {page.slug === 'contact' && (
+        <div style="margin-top: 2.75rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: clamp(1.4rem, 3vw, 2.25rem);">
+          <span class="eyebrow">Direct Message</span>
+          <h2 style="font-size: 1.75rem; margin: 0.45rem 0 1.25rem;">Send Us a Note</h2>
+
+          <form id="contact-form" class="form-grid">
+            <div class="form-field">
+              <label for="contact-name">Your Name</label>
+              <input class="input" id="contact-name" name="name" type="text" required maxlength="120" placeholder="Marco Rossi" />
+            </div>
+
+            <div class="form-field">
+              <label for="contact-email">Email Address</label>
+              <input class="input" id="contact-email" name="email" type="email" required maxlength="160" placeholder="marco@example.com" />
+            </div>
+
+            <div class="form-field">
+              <label for="contact-subject">Topic</label>
+              <select class="select" id="contact-subject" name="subject">
+                <option value="Order & PayPal Support">Order &amp; PayPal Support</option>
+                <option value="Editorial / Tactical Pitch">Editorial / Tactical Pitch</option>
+                <option value="Affiliate & Brand Partnership">Affiliate &amp; Brand Partnership</option>
+                <option value="General Inquiry">General Inquiry</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="contact-message">Message</label>
+              <textarea class="textarea" id="contact-message" name="message" required maxlength="3000" placeholder="How can we help?"></textarea>
+            </div>
+
+            <div id="contact-status" role="status" aria-live="polite"></div>
+
+            <div>
+              <button type="submit" class="btn btn--primary" id="contact-submit-btn">
+                Send Message
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const statusEl = document.getElementById('contact-status');
+  const submitBtn = document.getElementById('contact-submit-btn') as HTMLButtonElement | null;
+
+  if (form && statusEl) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (submitBtn) submitBtn.disabled = true;
+
+      const fd = new FormData(form);
+      const payload = {
+        name: String(fd.get('name') || '').trim(),
+        email: String(fd.get('email') || '').trim(),
+        subject: String(fd.get('subject') || 'General Inquiry').trim(),
+        message: String(fd.get('message') || '').trim(),
+        createdAt: new Date().toISOString(),
+      };
+
+      try {
+        const [{ getFirebaseServices }, { addDoc, collection }] = await Promise.all([
+          import('../lib/firebase-client'),
+          import('firebase/firestore'),
+        ]);
+        const services = getFirebaseServices();
+        if (!services) {
+          statusEl.innerHTML =
+            '<div class="alert alert--success">Message validated! Connect your Firebase project variables in <code>.env</code> to receive messages in Firestore &amp; <code>/admin</code>.</div>';
+          form.reset();
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        }
+        await addDoc(collection(services.db, 'contact_messages'), payload);
+        statusEl.innerHTML =
+          '<div class="alert alert--success">Thank you! Your message has been delivered to our editorial desk.</div>';
+        form.reset();
+      } catch (err: any) {
+        statusEl.innerHTML = `<div class="alert alert--error">Could not send message: ${err?.message || 'Please email us directly.'}</div>`;
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+</script>

@@ -1,0 +1,369 @@
+---
+import type { SiteSettings } from '../types/content';
+
+interface Props {
+  settings: SiteSettings;
+}
+
+const { settings } = Astro.props;
+---
+
+<div class="cart-backdrop" id="cart-backdrop" aria-hidden="true"></div>
+
+<aside
+  class="cart-drawer"
+  id="cart-drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Shopping Bag"
+  data-currency={settings.defaultCurrency}
+  data-symbol={settings.currencySymbol}
+  data-shipping-rate={String(settings.shippingFlatRate)}
+  data-free-threshold={String(settings.freeShippingThreshold)}
+  data-paypal-client-id={settings.paypalClientId}
+>
+  <div class="cart-drawer__header">
+    <div>
+      <h2 style="font-size: 1.35rem;">Shopping Bag</h2>
+      <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">
+        Direct, Printify &amp; Printful items &bull; PayPal Checkout
+      </p>
+    </div>
+    <button
+      type="button"
+      class="icon-btn"
+      id="close-cart-btn"
+      aria-label="Close shopping bag"
+    >
+      &times;
+    </button>
+  </div>
+
+  <div class="cart-drawer__body" id="cart-items-container">
+    <p style="color: var(--text-muted); text-align: center; padding-block: 3rem;">
+      Your shopping bag is empty.
+    </p>
+  </div>
+
+  <div class="cart-drawer__footer" id="cart-footer">
+    <div id="cart-shipping-banner" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.85rem;"></div>
+
+    <div style="display: grid; gap: 0.35rem; font-size: 0.92rem; margin-bottom: 1rem;">
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: var(--text-secondary);">Subtotal</span>
+        <span id="cart-subtotal" style="font-family: var(--font-mono); font-weight: 600;">&euro;0.00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="color: var(--text-secondary);">Shipping</span>
+        <span id="cart-shipping" style="font-family: var(--font-mono); font-weight: 600;">&euro;0.00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.04rem; padding-top: 0.45rem; border-top: 1px solid var(--border-subtle);">
+        <span>Total</span>
+        <span id="cart-total" style="font-family: var(--font-mono);">&euro;0.00</span>
+      </div>
+    </div>
+
+    <div id="cart-order-status" style="margin-bottom: 0.75rem;"></div>
+    <div id="cart-paypal-buttons"></div>
+    <div id="cart-paypal-fallback" style="display: none;">
+      <div class="alert" style="margin-bottom: 0.75rem; font-size: 0.82rem;">
+        <strong>PayPal Client ID not yet configured.</strong> Add
+        <code>PUBLIC_PAYPAL_CLIENT_ID</code> in <code>.env</code> or inside
+        <a href="/admin" style="color: var(--crimson); text-decoration: underline;">/admin &rarr; Settings</a>
+        to enable live PayPal checkout.
+      </div>
+      <button type="button" class="btn btn--primary btn--full" id="cart-demo-checkout-btn">
+        Test Sandbox Checkout Flow
+      </button>
+    </div>
+  </div>
+</aside>
+
+<script>
+  import {
+    clearCart,
+    generateOrderNumber,
+    getCart,
+    loadPayPalSdk,
+    onCartUpdated,
+    onOpenCart,
+    recordOrderInFirestore,
+    updateCartQuantity,
+    type CartItem,
+  } from '../lib/cart-store';
+  import type { CurrencyCode, OrderRecord } from '../types/content';
+
+  const drawer = document.getElementById('cart-drawer');
+  const backdrop = document.getElementById('cart-backdrop');
+  const openBtn = document.getElementById('open-cart-btn');
+  const closeBtn = document.getElementById('close-cart-btn');
+  const badge = document.getElementById('header-cart-count');
+  const itemsEl = document.getElementById('cart-items-container');
+  const subtotalEl = document.getElementById('cart-subtotal');
+  const shippingEl = document.getElementById('cart-shipping');
+  const totalEl = document.getElementById('cart-total');
+  const shippingBannerEl = document.getElementById('cart-shipping-banner');
+  const statusEl = document.getElementById('cart-order-status');
+  const paypalContainer = document.getElementById('cart-paypal-buttons');
+  const paypalFallback = document.getElementById('cart-paypal-fallback');
+  const demoBtn = document.getElementById('cart-demo-checkout-btn');
+
+  if (drawer && backdrop && itemsEl && subtotalEl && shippingEl && totalEl && shippingBannerEl && statusEl && paypalContainer && paypalFallback) {
+    const currency = (drawer.dataset.currency || 'EUR') as CurrencyCode;
+    const symbol = drawer.dataset.symbol || '€';
+    const shippingRate = Number(drawer.dataset.shippingRate || '5.9');
+    const freeThreshold = Number(drawer.dataset.freeThreshold || '75');
+    const paypalClientId = (drawer.dataset.paypalClientId || '').trim();
+
+    const fmt = (n: number) => `${symbol}${n.toFixed(2)}`;
+
+    const setOpen = (open: boolean) => {
+      drawer.classList.toggle('is-open', open);
+      backdrop.classList.toggle('is-open', open);
+      openBtn?.setAttribute('aria-expanded', String(open));
+      if (open) renderPayPal(getCart());
+    };
+
+    openBtn?.addEventListener('click', () => setOpen(true));
+    closeBtn?.addEventListener('click', () => setOpen(false));
+    backdrop.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    });
+    onOpenCart(() => setOpen(true));
+
+    function calcTotals(items: CartItem[]) {
+      const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+      const shipping = subtotal === 0 ? 0 : subtotal >= freeThreshold ? 0 : shippingRate;
+      const total = subtotal + shipping;
+      return { subtotal, shipping, total };
+    }
+
+    function renderCart(items: CartItem[]) {
+      const count = items.reduce((sum, i) => sum + i.quantity, 0);
+      if (badge) badge.textContent = String(count);
+
+      const { subtotal, shipping, total } = calcTotals(items);
+      subtotalEl.textContent = fmt(subtotal);
+      shippingEl.textContent = subtotal === 0 ? fmt(0) : shipping === 0 ? 'FREE' : fmt(shipping);
+      totalEl.textContent = fmt(total);
+
+      if (subtotal === 0) {
+        shippingBannerEl.textContent = `Free shipping on direct & print-on-demand orders over ${fmt(freeThreshold)}.`;
+      } else if (shipping === 0) {
+        shippingBannerEl.innerHTML = `<span style="color: var(--forest); font-weight: 600;">You unlocked FREE shipping!</span>`;
+      } else {
+        const remaining = freeThreshold - subtotal;
+        shippingBannerEl.textContent = `Add ${fmt(remaining)} more to unlock free shipping.`;
+      }
+
+      if (items.length === 0) {
+        itemsEl.innerHTML = `
+          <div style="text-align: center; padding: 3rem 1rem;">
+            <p style="color: var(--text-muted); margin-bottom: 1rem;">Your shopping bag is currently empty.</p>
+            <a href="/shop" class="btn btn--outline btn--sm">Browse Rossoneri Store</a>
+          </div>
+        `;
+        paypalContainer.innerHTML = '';
+        paypalFallback.style.display = 'none';
+        return;
+      }
+
+      itemsEl.innerHTML = items
+        .map(
+          (item) => `
+            <div class="cart-item">
+              <img src="${item.image}" alt="${item.name.replace(/"/g, '&quot;')}" width="72" height="58" />
+              <div>
+                <div style="display: flex; justify-content: space-between; gap: 0.5rem;">
+                  <a href="/shop/${item.productSlug}" style="font-weight: 600; font-size: 0.92rem; line-height: 1.3;">${item.name}</a>
+                  <span style="font-family: var(--font-mono); font-size: 0.88rem; font-weight: 600;">${fmt(item.unitPrice * item.quantity)}</span>
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin: 0.2rem 0 0.55rem;">
+                  ${item.variantLabel} &bull; <span style="text-transform: uppercase;">${item.productType}</span>
+                </div>
+                <div class="qty-control">
+                  <button type="button" data-qty-key="${item.key}" data-delta="-1" aria-label="Decrease quantity">&minus;</button>
+                  <span>${item.quantity}</span>
+                  <button type="button" data-qty-key="${item.key}" data-delta="1" aria-label="Increase quantity">+</button>
+                </div>
+              </div>
+            </div>
+          `
+        )
+        .join('');
+
+      itemsEl.querySelectorAll<HTMLButtonElement>('[data-qty-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.qtyKey || '';
+          const delta = Number(btn.dataset.delta || '0');
+          updateCartQuantity(key, delta);
+        });
+      });
+
+      if (drawer.classList.contains('is-open')) {
+        renderPayPal(items);
+      }
+    }
+
+    async function renderPayPal(items: CartItem[]) {
+      if (items.length === 0) {
+        paypalContainer.innerHTML = '';
+        paypalFallback.style.display = 'none';
+        return;
+      }
+
+      if (!paypalClientId) {
+        paypalContainer.innerHTML = '';
+        paypalFallback.style.display = 'block';
+        return;
+      }
+
+      paypalFallback.style.display = 'none';
+      paypalContainer.innerHTML = '<p style="font-size: 0.82rem; color: var(--text-muted);">Loading PayPal checkout...</p>';
+
+      try {
+        const paypal = await loadPayPalSdk(paypalClientId, currency);
+        paypalContainer.innerHTML = '';
+        const { subtotal, shipping, total } = calcTotals(items);
+
+        paypal
+          .Buttons({
+            style: { layout: 'vertical', color: 'black', shape: 'rect', label: 'paypal' },
+            createOrder: (_data: any, actions: any) =>
+              actions.order.create({
+                purchase_units: [
+                  {
+                    description: "Milan Rossoneri's Blog Order",
+                    amount: {
+                      currency_code: currency,
+                      value: total.toFixed(2),
+                      breakdown: {
+                        item_total: { currency_code: currency, value: subtotal.toFixed(2) },
+                        shipping: { currency_code: currency, value: shipping.toFixed(2) },
+                      },
+                    },
+                    items: items.map((i) => ({
+                      name: `${i.name} (${i.variantLabel})`.slice(0, 120),
+                      sku: i.sku,
+                      unit_amount: { currency_code: currency, value: i.unitPrice.toFixed(2) },
+                      quantity: String(i.quantity),
+                      category: 'PHYSICAL_GOODS',
+                    })),
+                  },
+                ],
+              }),
+            onApprove: async (_data: any, actions: any) => {
+              const details = await actions.order.capture();
+              const ship = details?.purchase_units?.[0]?.shipping;
+              const addr = ship?.address || {};
+              const orderNumber = generateOrderNumber();
+
+              const record: Omit<OrderRecord, 'id'> = {
+                orderNumber,
+                paypalOrderId: details.id || 'PAYPAL-CAPTURED',
+                paypalPayerEmail: details?.payer?.email_address || '',
+                paypalPayerName:
+                  `${details?.payer?.name?.given_name || ''} ${details?.payer?.name?.surname || ''}`.trim() ||
+                  'PayPal Customer',
+                paypalStatus: details.status || 'COMPLETED',
+                currency,
+                subtotal,
+                shipping,
+                total,
+                items: items.map((i) => ({
+                  productSlug: i.productSlug,
+                  name: i.name,
+                  sku: i.sku,
+                  productType: i.productType,
+                  variantLabel: i.variantLabel,
+                  quantity: i.quantity,
+                  unitPrice: i.unitPrice,
+                  externalProductId: i.externalProductId || '',
+                  supplierUrl: i.supplierUrl || '',
+                })),
+                shippingAddress: {
+                  fullName: ship?.name?.full_name || 'PayPal Shipping Recipient',
+                  line1: addr.address_line_1 || '',
+                  line2: addr.address_line_2 || '',
+                  city: addr.admin_area_2 || '',
+                  state: addr.admin_area_1 || '',
+                  postalCode: addr.postal_code || '',
+                  countryCode: addr.country_code || '',
+                },
+                fulfillmentStatus: 'pending',
+                createdAt: new Date().toISOString(),
+              };
+
+              await recordOrderInFirestore(record);
+              clearCart();
+              statusEl.innerHTML = `
+                <div class="alert alert--success">
+                  <strong>Order Confirmed: ${orderNumber}</strong><br />
+                  PayPal Transaction ID: <code>${record.paypalOrderId}</code>. We have queued your order for fulfillment!
+                </div>
+              `;
+            },
+            onError: (err: any) => {
+              statusEl.innerHTML = `<div class="alert alert--error">PayPal checkout encountered an error: ${err?.message || 'Please try again.'}</div>`;
+            },
+          })
+          .render('#cart-paypal-buttons');
+      } catch {
+        paypalContainer.innerHTML = '';
+        paypalFallback.style.display = 'block';
+      }
+    }
+
+    demoBtn?.addEventListener('click', async () => {
+      const items = getCart();
+      if (items.length === 0) return;
+      const { subtotal, shipping, total } = calcTotals(items);
+      const orderNumber = generateOrderNumber();
+
+      const demoOrder: Omit<OrderRecord, 'id'> = {
+        orderNumber,
+        paypalOrderId: `SANDBOX-DEMO-${Date.now()}`,
+        paypalPayerEmail: 'demo-buyer@example.com',
+        paypalPayerName: 'Demo Rossoneri Supporter',
+        paypalStatus: 'DEMO_SIMULATED',
+        currency,
+        subtotal,
+        shipping,
+        total,
+        items: items.map((i) => ({
+          productSlug: i.productSlug,
+          name: i.name,
+          sku: i.sku,
+          productType: i.productType,
+          variantLabel: i.variantLabel,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+          externalProductId: i.externalProductId || '',
+          supplierUrl: i.supplierUrl || '',
+        })),
+        shippingAddress: {
+          fullName: 'Demo Supporter',
+          line1: 'Via Aldo Rossi 8',
+          city: 'Milano',
+          postalCode: '20149',
+          countryCode: 'IT',
+        },
+        fulfillmentStatus: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+
+      const res = await recordOrderInFirestore(demoOrder);
+      clearCart();
+      statusEl.innerHTML = `
+        <div class="alert alert--success">
+          <strong>Sandbox Order Created: ${orderNumber}</strong><br />
+          ${res.savedToFirestore ? 'Logged to Firebase Firestore <code>orders</code>.' : 'Local preview mode (connect Firebase in .env to persist orders).'}
+        </div>
+      `;
+    });
+
+    renderCart(getCart());
+    onCartUpdated(renderCart);
+  }
+</script>

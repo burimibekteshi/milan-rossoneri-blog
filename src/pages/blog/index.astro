@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { loadSiteData, slugifyTerm } from '../../lib/content-loader';
+import { buildBreadcrumbSchema, buildItemListSchema } from '../../lib/seo';
+
+const { settings, posts, pages } = await loadSiteData();
+const categories = Array.from(new Set(posts.map((p) => p.category)));
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Blog', path: '/blog' },
+    ],
+    settings.siteUrl
+  ),
+  buildItemListSchema(
+    `${settings.siteName} Articles`,
+    posts.map((p) => ({
+      name: p.title,
+      path: `/blog/${p.slug}`,
+      image: p.coverImage.dataUrl,
+    })),
+    settings.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Rossoneri Football Blog & Tactical Journal | ${settings.siteName}`}
+  description="Read independent AC Milan tactical analysis, 1990s kit heritage archives, San Siro matchday travel guides, and football gear reviews."
+  canonicalPath="/blog"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Blog</span>
+      </nav>
+
+      <span class="eyebrow">The Editorial Archive</span>
+      <h1>Rossoneri Journal &amp; Tactical Essays</h1>
+      <p class="page-banner__lead">
+        Evergreen AC Milan tactical breakdowns, San Siro matchday guides, vintage kit heritage,
+        and independent football equipment buying guides.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="filter-bar" aria-label="Filter articles by category">
+        <a href="/blog" class="filter-chip is-active">All Articles ({posts.length})</a>
+        {categories.map((cat) => {
+          const count = posts.filter((p) => p.category === cat).length;
+          return (
+            <a href={`/blog/category/${slugifyTerm(cat)}`} class="filter-chip">
+              {cat} ({count})
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="post-grid">
+        {posts.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

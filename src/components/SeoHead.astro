@@ -1,0 +1,115 @@
+---
+import type { SiteSettings } from '../types/content';
+import { resolveSocialImageUrl } from '../lib/base64-media';
+import { absoluteUrl, buildBaseGraph } from '../lib/seo';
+
+interface Props {
+  settings: SiteSettings;
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  canonicalUrl?: string;
+  ogType?: 'website' | 'article' | 'product';
+  image?: string;
+  imageAlt?: string;
+  noIndex?: boolean;
+  publishedTime?: string;
+  modifiedTime?: string;
+  articleSection?: string;
+  articleTags?: string[];
+  productPrice?: number;
+  productCurrency?: string;
+  schemas?: Record<string, unknown>[];
+}
+
+const {
+  settings,
+  title,
+  description,
+  canonicalPath,
+  canonicalUrl,
+  ogType = 'website',
+  image = '/media/san-siro-twilight-milan.jpg',
+  imageAlt = settings.siteName,
+  noIndex = false,
+  publishedTime,
+  modifiedTime,
+  articleSection,
+  articleTags = [],
+  productPrice,
+  productCurrency,
+  schemas = [],
+} = Astro.props;
+
+const finalCanonical = canonicalUrl
+  ? canonicalUrl
+  : absoluteUrl(canonicalPath || Astro.url.pathname, settings.siteUrl);
+
+const ogImage = resolveSocialImageUrl(image, settings.siteUrl);
+const robotsContent = noIndex
+  ? 'noindex, nofollow'
+  : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+const jsonLdGraph = {
+  '@context': 'https://schema.org',
+  '@graph': [...buildBaseGraph(settings), ...schemas],
+};
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="robots" content={robotsContent} />
+<link rel="canonical" href={finalCanonical} />
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="alternate" type="application/rss+xml" title={`${settings.siteName} RSS Feed`} href="/rss.xml" />
+<meta name="theme-color" content="#111114" />
+
+<!-- Typography preconnect for crisp editorial rendering -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+  rel="stylesheet"
+/>
+
+<!-- Open Graph -->
+<meta property="og:site_name" content={settings.siteName} />
+<meta property="og:type" content={ogType === 'product' ? 'product' : ogType} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={finalCanonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:alt" content={imageAlt} />
+<meta property="og:locale" content="en_US" />
+
+{ogType === 'article' && publishedTime && (
+  <meta property="article:published_time" content={publishedTime} />
+)}
+{ogType === 'article' && modifiedTime && (
+  <meta property="article:modified_time" content={modifiedTime} />
+)}
+{ogType === 'article' && articleSection && (
+  <meta property="article:section" content={articleSection} />
+)}
+{ogType === 'article' &&
+  articleTags.map((tag) => <meta property="article:tag" content={tag} />)}
+
+{ogType === 'product' && typeof productPrice === 'number' && (
+  <>
+    <meta property="product:price:amount" content={productPrice.toFixed(2)} />
+    <meta property="product:price:currency" content={productCurrency || settings.defaultCurrency} />
+  </>
+)}
+
+<!-- Twitter / X Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+<!-- Structured Data (@graph JSON-LD) -->
+<script type="application/ld+json" set:html={JSON.stringify(jsonLdGraph)} />

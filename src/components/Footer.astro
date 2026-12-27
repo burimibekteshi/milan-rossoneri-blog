@@ -1,0 +1,75 @@
+---
+import type { SiteSettings, StaticPage } from '../types/content';
+
+interface Props {
+  settings: SiteSettings;
+  pages: StaticPage[];
+}
+
+const { settings, pages } = Astro.props;
+const footerPages = pages.filter((p) => p.navPlacement === 'footer');
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom: 1rem;">
+          <img src="/favicon.svg" alt="" width="32" height="32" aria-hidden="true" />
+          <span class="brand__text">
+            <span class="brand__name" style="color: var(--text-inverse);">{settings.siteName}</span>
+            <span class="brand__sub" style="color: var(--text-inverse-muted);">{settings.tagline}</span>
+          </span>
+        </div>
+        <p style="color: var(--text-inverse-muted); font-size: 0.9rem; max-width: 38ch; margin: 0 0 1rem;">
+          {settings.siteDescription}
+        </p>
+        <p style="color: #8f8d97; font-size: 0.78rem; max-width: 42ch; margin: 0;">
+          {settings.affiliateDisclosureBanner}
+        </p>
+      </div>
+
+      <div>
+        <h2 class="footer-heading">Editorial</h2>
+        <ul class="footer-links">
+          <li><a href="/blog">All Articles</a></li>
+          <li><a href="/blog/category/tactics">Tactics</a></li>
+          <li><a href="/blog/category/heritage">Heritage</a></li>
+          <li><a href="/blog/category/matchday-culture">Matchday Culture</a></li>
+          <li><a href="/blog/category/gear-buying-guides">Gear &amp; Buying Guides</a></li>
+          <li><a href="/rss.xml">RSS Feed</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="footer-heading">Shop &amp; Partners</h2>
+        <ul class="footer-links">
+          <li><a href="/shop">Full Storefront</a></li>
+          <li><a href="/shop?type=printify">Printify Capsules</a></li>
+          <li><a href="/shop?type=printful">Printful Embroidered</a></li>
+          <li><a href="/shop?type=redbubble">Redbubble Art Prints</a></li>
+          <li><a href="/shop?type=affiliate">Affiliate Gear Picks</a></li>
+          <li><a href="/search">Search Catalog</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="footer-heading">Publication</h2>
+        <ul class="footer-links">
+          <li><a href="/about">About</a></li>
+          <li><a href="/contact">Contact &amp; Support</a></li>
+          {footerPages.map((p) => (
+            <li><a href={`/${p.slug}`}>{p.title}</a></li>
+          ))}
+          <li><a href="/admin">Editor CMS Portal</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; {year} {settings.siteName}. Independent fan publication — not affiliated with AC Milan S.p.A.</span>
+      <span>Built with Astro &bull; Firebase Free Tier &bull; Cloudflare Pages &bull; PayPal</span>
+    </div>
+  </div>
+</footer>

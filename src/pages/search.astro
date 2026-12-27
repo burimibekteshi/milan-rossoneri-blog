@@ -1,0 +1,121 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSiteData } from '../lib/content-loader';
+
+const { settings, pages } = await loadSiteData();
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Search | ${settings.siteName}`}
+  description={`Search articles, tactical analysis, Printify/Printful apparel, and affiliate football gear on ${settings.siteName}.`}
+  canonicalPath="/search"
+  noIndex={true}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <span class="eyebrow">Instant Edge Search</span>
+      <h1>Search {settings.siteName}</h1>
+      <p class="page-banner__lead">
+        Search across all blog essays, dropshipping apparel, Redbubble prints, affiliate picks, and static pages.
+      </p>
+
+      <div style="margin-top: 1.5rem; display: flex; gap: 0.65rem;">
+        <label for="site-search-input" class="skip-link">Search query</label>
+        <input
+          type="search"
+          id="site-search-input"
+          class="input"
+          placeholder="Try 'San Siro', 'hoodie', 'Printify', 'tactics', 'boots'..."
+          autocomplete="off"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container container--narrow">
+      <p id="search-count" style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1.5rem;"></p>
+      <div id="search-results" style="display: grid; gap: 1rem;"></div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  interface SearchDoc {
+    type: 'article' | 'product' | 'page';
+    title: string;
+    description: string;
+    url: string;
+    category: string;
+    tags: string[];
+    image: string;
+    price?: number;
+    currency?: string;
+    productType?: string;
+  }
+
+  const input = document.getElementById('site-search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results');
+  const countEl = document.getElementById('search-count');
+
+  let docs: SearchDoc[] = [];
+
+  async function initSearch() {
+    try {
+      const res = await fetch('/search-index.json');
+      docs = (await res.json()) as SearchDoc[];
+    } catch {
+      docs = [];
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q') || '';
+    if (input) input.value = q;
+    renderResults(q);
+  }
+
+  function renderResults(rawQuery: string) {
+    if (!resultsEl || !countEl) return;
+    const q = rawQuery.trim().toLowerCase();
+
+    const matches = !q
+      ? docs
+      : docs.filter((d) => {
+          const hay = `${d.title} ${d.description} ${d.category} ${(d.tags || []).join(' ')} ${d.productType || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+    countEl.textContent = q
+      ? `${matches.length} result${matches.length === 1 ? '' : 's'} for "${rawQuery}"`
+      : `Showing all ${matches.length} indexed entries`;
+
+    if (matches.length === 0) {
+      resultsEl.innerHTML = '<div class="alert">No articles or products matched your query. Try a broader term.</div>';
+      return;
+    }
+
+    resultsEl.innerHTML = matches
+      .map(
+        (m) => `
+        <a href="${m.url}" style="display: grid; grid-template-columns: ${m.image ? '110px 1fr' : '1fr'}; gap: 1rem; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 1rem;">
+          ${m.image ? `<img src="${m.image}" alt="" width="110" height="78" style="width: 110px; height: 78px; object-fit: cover; border-radius: 4px;" />` : ''}
+          <div>
+            <div style="display: flex; gap: 0.45rem; align-items: center; margin-bottom: 0.35rem;">
+              <span class="tag ${m.type === 'product' ? 'tag--crimson' : ''}">${m.type}</span>
+              <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);">${m.category}</span>
+              ${typeof m.price === 'number' ? `<span style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; margin-left: auto;">${m.currency === 'USD' ? '$' : m.currency === 'GBP' ? '£' : '€'}${m.price.toFixed(2)}</span>` : ''}
+            </div>
+            <h2 style="font-size: 1.22rem; margin: 0 0 0.3rem;">${m.title}</h2>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">${m.description}</p>
+          </div>
+        </a>
+      `
+      )
+      .join('');
+  }
+
+  input?.addEventListener('input', () => renderResults(input.value));
+  initSearch();
+</script>
