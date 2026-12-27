@@ -28,10 +28,12 @@ const formattedDate = new Date(post.publishedAt).toLocaleDateString('en-US', {
     />
   </a>
   <div class="post-card__body">
-    <div class="post-card__meta">
+    <div style="margin-bottom: 0.55rem;">
       <a href={`/blog/category/${slugifyTerm(post.category)}`} class="tag tag--crimson">
         {post.category}
       </a>
+    </div>
+    <div class="post-card__meta">
       <time datetime={post.publishedAt}>{formattedDate}</time>
       <span>&bull; {readingTimeMinutes} min read</span>
     </div>

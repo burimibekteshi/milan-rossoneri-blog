@@ -1076,12 +1076,16 @@ h4 {
   color: var(--crimson);
 }
 
+.faq-item summary:focus-visible {
+  outline-offset: -3px;
+}
+
 .faq-item[open] summary::after {
   content: '−';
 }
 
 .faq-item__answer {
-  padding: 0 1.25rem 1.15rem;
+  padding: 0.35rem 1.25rem 1.2rem;
   color: var(--text-secondary);
   font-size: 0.96rem;
 }
