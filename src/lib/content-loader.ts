@@ -64,10 +64,12 @@ function decodeDocument<T>(doc: FirestoreDocument): T {
 }
 
 async function fetchFirestoreCollection<T>(collectionName: string): Promise<T[]> {
-  const projectId = process.env.PUBLIC_FIREBASE_PROJECT_ID || import.meta.env.PUBLIC_FIREBASE_PROJECT_ID;
+  const projectId =
+    process.env.PUBLIC_FIREBASE_PROJECT_ID || import.meta.env.PUBLIC_FIREBASE_PROJECT_ID;
   if (!projectId) return [];
 
-  const apiKey = process.env.PUBLIC_FIREBASE_API_KEY || import.meta.env.PUBLIC_FIREBASE_API_KEY;
+  const apiKey =
+    process.env.PUBLIC_FIREBASE_API_KEY || import.meta.env.PUBLIC_FIREBASE_API_KEY;
   const keyParam = apiKey ? `?key=${encodeURIComponent(apiKey)}` : '';
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:runQuery${keyParam}`;
 
@@ -109,10 +111,12 @@ async function fetchFirestoreCollection<T>(collectionName: string): Promise<T[]>
 }
 
 async function fetchFirestoreDoc<T>(collectionName: string, docId: string): Promise<T | null> {
-  const projectId = process.env.PUBLIC_FIREBASE_PROJECT_ID || import.meta.env.PUBLIC_FIREBASE_PROJECT_ID;
+  const projectId =
+    process.env.PUBLIC_FIREBASE_PROJECT_ID || import.meta.env.PUBLIC_FIREBASE_PROJECT_ID;
   if (!projectId) return null;
 
-  const apiKey = process.env.PUBLIC_FIREBASE_API_KEY || import.meta.env.PUBLIC_FIREBASE_API_KEY;
+  const apiKey =
+    process.env.PUBLIC_FIREBASE_API_KEY || import.meta.env.PUBLIC_FIREBASE_API_KEY;
   const keyParam = apiKey ? `?key=${encodeURIComponent(apiKey)}` : '';
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collectionName)}/${encodeURIComponent(docId)}${keyParam}`;
 
