@@ -5,8 +5,16 @@ import ProductCard from '../components/ProductCard.astro';
 import { loadSiteData, slugifyTerm } from '../lib/content-loader';
 import { buildItemListSchema } from '../lib/seo';
 import { renderSeoMarkdown } from '../lib/markdown';
+import { getAllMilanMatches, getAvailableSeasons } from '../lib/milanData';
+import { computeAggregateStats } from '../lib/milanStats';
 
 const { settings, posts, products, pages } = await loadSiteData();
+const allMatches = getAllMilanMatches();
+const latestSeason = getAvailableSeasons()[0] || '2026-27';
+const latestMatch = allMatches[0];
+const latestSeasonStats = computeAggregateStats(
+  allMatches.filter((m) => m.season === latestSeason)
+);
 
 const featuredPost = posts.find((p) => p.featured) || posts[0];
 const recentPosts = posts.filter((p) => p.slug !== featuredPost?.slug).slice(0, 3);
@@ -44,40 +52,50 @@ const homeSchemas = [
   description={settings.siteDescription}
   canonicalPath="/"
   image="/media/san-siro-twilight-milan.jpg"
-  imageAlt="San Siro stadium twilight architecture in Milan"
+  imageAlt="Red and black independent football fan hub"
   schemas={homeSchemas}
 >
-  <!-- Editorial Hero -->
+  <!-- Red & Black Editorial Hero -->
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <span class="eyebrow">Independent Rossoneri Publication &amp; Store</span>
+        <span class="eyebrow">By Fans, For Fans &bull; Independent Rossoneri Hub</span>
         <h1 class="hero__title">
-          Tactics, San Siro Heritage &amp; Curated Rossoneri Culture.
+          Red &amp; Black Stats, Tactics &amp; Supporter Culture.
         </h1>
         <p class="hero__lead">
-          Deep Serie A tactical essays, matchday travel guides, and an independent storefront
-          uniting print-on-demand apparel, studio art prints, and editor-tested football gear.
+          An independent AC Milan fan publication pairing automated match reports and Serie A
+          analytics with long-form tactical essays and curated supporter gear.
         </p>
 
         <div class="hero__actions">
-          <a href="/blog" class="btn btn--primary" id="hero-cta-blog">Read the Journal</a>
-          <a href="/shop" class="btn btn--ink" id="hero-cta-shop">Explore the Shop</a>
-          <a href="/about" class="btn btn--outline" id="hero-cta-about">Our Editorial Standard</a>
+          <a href="/stats" class="btn btn--primary" id="hero-cta-stats">Live Stats &amp; Matches</a>
+          <a href="/blog" class="btn btn--outline" id="hero-cta-blog">Read the Journal</a>
+          <a href="/shop" class="btn btn--outline" id="hero-cta-shop">Explore the Shop</a>
         </div>
 
         <div class="hero__meta-strip">
           <div>
-            <span class="hero-stat__label">Editorial Focus</span>
-            <span class="hero-stat__value">Tactics &amp; Archive</span>
+            <span class="hero-stat__label">{latestSeason} Record</span>
+            <span class="hero-stat__value">
+              {latestSeasonStats.wins}W–{latestSeasonStats.draws}D–{latestSeasonStats.losses}L ({latestSeasonStats.ppg.toFixed(2)} PPG)
+            </span>
           </div>
           <div>
-            <span class="hero-stat__label">Checkout</span>
-            <span class="hero-stat__value">PayPal Protected</span>
+            <span class="hero-stat__label">Latest Result</span>
+            <span class="hero-stat__value">
+              {latestMatch ? (
+                <a href={`/matches/${latestMatch.slug}`} style="text-decoration: underline; text-underline-offset: 3px;">
+                  Milan {latestMatch.milanGoals}–{latestMatch.oppGoals} {latestMatch.opponent}
+                </a>
+              ) : (
+                'Match Archive'
+              )}
+            </span>
           </div>
           <div>
-            <span class="hero-stat__label">Fulfillment</span>
-            <span class="hero-stat__value">Direct, POD &amp; Partners</span>
+            <span class="hero-stat__label">Verified Archive</span>
+            <span class="hero-stat__value">{allMatches.length} Matches Logged</span>
           </div>
         </div>
       </div>

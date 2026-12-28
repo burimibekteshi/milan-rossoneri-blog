@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Milan Rossoneri's Blog">
-  <rect width="64" height="64" rx="10" fill="#111113" />
-  <rect x="14" y="10" width="9" height="44" rx="1.5" fill="#C8102E" />
-  <rect x="27.5" y="10" width="9" height="44" rx="1.5" fill="#C8102E" />
-  <rect x="41" y="10" width="9" height="44" rx="1.5" fill="#C8102E" />
-  <rect x="10" y="10" width="44" height="44" rx="6" fill="none" stroke="#B8924A" stroke-width="2" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Red & Black Report">
+  <rect width="64" height="64" rx="8" fill="#0E0E11" />
+  <rect x="12" y="12" width="16" height="40" rx="2" fill="#B11226" />
+  <rect x="36" y="12" width="16" height="40" rx="2" fill="#F6F4F0" />
 </svg>

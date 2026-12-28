@@ -1,10 +1,10 @@
 import type { BlogPost, Product, SiteSettings, StaticPage } from '../types/content';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  siteName: "Milan Rossoneri's Blog",
-  tagline: 'Tactics, Heritage & Curated Rossoneri Culture',
+  siteName: 'Red & Black Report',
+  tagline: 'By Fans, For Fans — AC Milan Stats, Tactics & Rossoneri Culture',
   siteDescription:
-    'Independent AC Milan tactical analysis, San Siro matchday guides, vintage kit heritage, and curated Rossoneri streetwear, art prints, and football gear.',
+    'Independent AC Milan fan hub by fans, for fans: algorithmic match reports, Serie A stats, tactical essays, and curated red-and-black supporter culture.',
   siteUrl: process.env.SITE_URL || 'https://milan-rossoneri-blog.pages.dev',
   defaultCurrency: 'EUR',
   currencySymbol: '€',
