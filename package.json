@@ -14,7 +14,8 @@
     "import:fc-csv": "node scripts/import-fc-csv.mjs",
     "sync:2026-27": "node scripts/sync-current-season.mjs",
     "add-match": "node scripts/add-match.mjs",
-    "validate": "node scripts/validate-data.mjs"
+    "validate": "node scripts/validate-data.mjs",
+    "audit:legal": "node scripts/audit-legal.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",

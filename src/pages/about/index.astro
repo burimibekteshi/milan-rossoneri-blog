@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'About', path: '/about' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`About & Data Methodology | ${LEGAL_CONFIG.brandName}`}
+  description="About Red & Black Report: operator information, zero-AI deterministic AC Milan statistics pipeline, open-data licensing, and editorial standards."
+  canonicalPath="/about"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">About</span>
+      </nav>
+      <span class="eyebrow">About This Publication</span>
+      <h1>About {LEGAL_CONFIG.brandName}</h1>
+      <p class="page-banner__lead">
+        {LEGAL_CONFIG.tagline} &bull; Last updated: {LEGAL_CONFIG.lastUpdated}
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow prose">
+      <h2>1. Who Operates This Site</h2>
+      <p>
+        <strong>{LEGAL_CONFIG.brandName}</strong> (<code>{LEGAL_CONFIG.legalDomainDisplay}</code>) is
+        an independent English-language AC Milan fan publication operated by{' '}
+        <code>{LEGAL_CONFIG.operatorName}</code>. {LEGAL_CONFIG.unofficialDisclaimer}
+      </p>
+
+      <h2>2. Zero-AI Algorithmic Data Methodology</h2>
+      <p>
+        Instead of scraping commercial sports sites or rewriting news with generative AI, every
+        statistical summary, SVG chart, and match report in our data hub is generated
+        deterministically in TypeScript from verified match records:
+      </p>
+      <ul>
+        <li>
+          <strong>Zero Web Scraping &amp; Zero Paid APIs:</strong> Historical Serie A fixtures are
+          imported from the open CC0-1.0 <code>openfootball/football.json</code> repository and
+          filtered strictly to completed AC Milan matches.
+        </li>
+        <li>
+          <strong>Factual Match Logs:</strong> Current-season matches are synced from open CC0-1.0
+          records or logged directly as basic factual results (date, opponent, venue, score, and
+          optional scorer/card minutes).
+        </li>
+        <li>
+          <strong>Clearly Labeled Human Opinion:</strong> Whenever a human supporter takeaway is
+          included on a match page, it is separated visually in a dedicated <em>Supporter Note</em>{' '}
+          box so factual statistics and personal commentary are never blurred.
+        </li>
+      </ul>
+
+      <h2>3. Transparency &amp; Policies</h2>
+      <ul>
+        <li><a href="/disclaimer/">Editorial &amp; Non-Affiliation Disclaimer</a></li>
+        <li><a href="/affiliate-disclosure/">Affiliate &amp; Material Connection Disclosure</a></li>
+        <li><a href="/privacy-policy/">Privacy Policy &amp; Cookie Table</a></li>
+        <li><a href="/copyright-dmca/">Copyright, DMCA &amp; Open-Data Attribution</a></li>
+        <li><a href="/contact/">Contact &amp; Corrections</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

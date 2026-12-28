@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Contact', path: '/contact' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Contact | ${LEGAL_CONFIG.brandName}`}
+  description="Contact Red & Black Report for factual match corrections, privacy/GDPR inquiries, or copyright/DMCA takedown notices."
+  canonicalPath="/contact"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Contact</span>
+      </nav>
+      <span class="eyebrow">Get in Touch</span>
+      <h1>Contact {LEGAL_CONFIG.brandName}</h1>
+      <p class="page-banner__lead">
+        Last updated: {LEGAL_CONFIG.lastUpdated} &bull; Please route your inquiry to the matching
+        address below so we can respond accurately.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow">
+      <div style="display: grid; gap: 1.25rem;">
+        <div style="background: #ffffff; border: 1px solid rgba(17,17,20,0.12); border-radius: 8px; padding: 1.35rem 1.5rem;">
+          <span class="eyebrow">General &amp; Factual Corrections</span>
+          <h2 style="font-size: 1.35rem; margin: 0.35rem 0 0.5rem;">Editorial Desk</h2>
+          <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
+            For match-data corrections, feedback, or general questions:{' '}
+            <code>{LEGAL_CONFIG.contactEmail}</code>
+          </p>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid rgba(17,17,20,0.12); border-radius: 8px; padding: 1.35rem 1.5rem;">
+          <span class="eyebrow">Privacy &amp; GDPR Requests</span>
+          <h2 style="font-size: 1.35rem; margin: 0.35rem 0 0.5rem;">Privacy Contact</h2>
+          <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
+            For data access, deletion, or consent inquiries under our{' '}
+            <a href="/privacy-policy/" style="color: #B11226; text-decoration: underline;">Privacy Policy</a>:{' '}
+            <code>{LEGAL_CONFIG.privacyEmail}</code>
+          </p>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid rgba(17,17,20,0.12); border-radius: 8px; padding: 1.35rem 1.5rem;">
+          <span class="eyebrow">Intellectual Property &amp; Takedowns</span>
+          <h2 style="font-size: 1.35rem; margin: 0.35rem 0 0.5rem;">Copyright / DMCA Agent</h2>
+          <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
+            For copyright, trademark, or notice-and-takedown requests under our{' '}
+            <a href="/copyright-dmca/" style="color: #B11226; text-decoration: underline;">Copyright &amp; DMCA Policy</a>:{' '}
+            <code>{LEGAL_CONFIG.dmcaEmail}</code>
+          </p>
+        </div>
+
+        <div style="background: #F6F4F0; border: 1px solid rgba(17,17,20,0.12); border-radius: 8px; padding: 1.15rem 1.4rem; font-size: 0.86rem; color: var(--text-secondary);">
+          <strong>Operator:</strong> <code>{LEGAL_CONFIG.operatorName}</code> &bull;{' '}
+          <strong>Address:</strong> <code>{LEGAL_CONFIG.physicalAddress}</code> &bull;{' '}
+          <strong>Jurisdiction:</strong> <code>{LEGAL_CONFIG.jurisdiction}</code>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

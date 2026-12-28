@@ -1,77 +1,48 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/milan-data.css';
+import HeroPitchGraphic from '../components/HeroPitchGraphic.astro';
 import PostCard from '../components/PostCard.astro';
-import ProductCard from '../components/ProductCard.astro';
-import { loadSiteData, slugifyTerm } from '../lib/content-loader';
-import { buildItemListSchema } from '../lib/seo';
-import { renderSeoMarkdown } from '../lib/markdown';
+import AffiliateNotice from '../components/legal/AffiliateNotice.astro';
+import { LEGAL_CONFIG } from '../config/legal';
+import { loadSiteData } from '../lib/content-loader';
+import { SHOP_PREVIEW_ITEMS } from '../data/shopPreview';
 import { getAllMilanMatches, getAvailableSeasons } from '../lib/milanData';
-import { computeAggregateStats } from '../lib/milanStats';
+import { computeAggregateStats, getMatchResult } from '../lib/milanStats';
 
-const { settings, posts, products, pages } = await loadSiteData();
+const { settings, posts, pages } = await loadSiteData();
 const allMatches = getAllMilanMatches();
 const latestSeason = getAvailableSeasons()[0] || '2026-27';
 const latestMatch = allMatches[0];
-const latestSeasonStats = computeAggregateStats(
-  allMatches.filter((m) => m.season === latestSeason)
-);
-
-const featuredPost = posts.find((p) => p.featured) || posts[0];
-const recentPosts = posts.filter((p) => p.slug !== featuredPost?.slug).slice(0, 3);
-const featuredProducts = products.slice(0, 6);
-const categories = Array.from(new Set(posts.map((p) => p.category)));
-
-const featuredMeta = featuredPost ? renderSeoMarkdown(featuredPost.content) : null;
-
-const homeSchemas = [
-  buildItemListSchema(
-    `${settings.siteName} Featured Articles`,
-    posts.slice(0, 6).map((p) => ({
-      name: p.title,
-      path: `/blog/${p.slug}`,
-      image: p.coverImage.dataUrl,
-    })),
-    settings.siteUrl
-  ),
-  buildItemListSchema(
-    `${settings.siteName} Curated Shop`,
-    featuredProducts.map((p) => ({
-      name: p.name,
-      path: `/shop/${p.slug}`,
-      image: p.images[0]?.dataUrl,
-    })),
-    settings.siteUrl
-  ),
-];
+const latestSeasonMatches = allMatches.filter((m) => m.season === latestSeason);
+const latestSeasonStats = computeAggregateStats(latestSeasonMatches);
+const recentMatches = allMatches.slice(0, 6);
+const recentPosts = posts.slice(0, 3);
 ---
 
 <BaseLayout
   settings={settings}
   pages={pages}
-  title={`${settings.siteName} — ${settings.tagline}`}
-  description={settings.siteDescription}
+  title={`${LEGAL_CONFIG.brandName} — ${LEGAL_CONFIG.tagline}`}
+  description={LEGAL_CONFIG.siteDescription}
   canonicalPath="/"
-  image="/media/san-siro-twilight-milan.jpg"
-  imageAlt="Red and black independent football fan hub"
-  schemas={homeSchemas}
 >
-  <!-- Red & Black Editorial Hero -->
+  <!-- Editorial Red & Black Hero (Abstract Pitch SVG, zero unverified photography) -->
   <section class="hero">
     <div class="container hero-grid">
       <div>
-        <span class="eyebrow">By Fans, For Fans &bull; Independent Rossoneri Hub</span>
+        <span class="eyebrow">{LEGAL_CONFIG.tagline}</span>
         <h1 class="hero__title">
-          Red &amp; Black Stats, Tactics &amp; Supporter Culture.
+          Deterministic AC Milan Stats, Match Reports &amp; Tactical Analysis.
         </h1>
         <p class="hero__lead">
-          An independent AC Milan fan publication pairing automated match reports and Serie A
-          analytics with long-form tactical essays and curated supporter gear.
+          {LEGAL_CONFIG.siteDescription}
         </p>
 
         <div class="hero__actions">
-          <a href="/stats" class="btn btn--primary" id="hero-cta-stats">Live Stats &amp; Matches</a>
-          <a href="/blog" class="btn btn--outline" id="hero-cta-blog">Read the Journal</a>
-          <a href="/shop" class="btn btn--outline" id="hero-cta-shop">Explore the Shop</a>
+          <a href="/stats/" class="btn btn--primary" id="hero-cta-stats">Explore Stats Hub</a>
+          <a href="/matches/" class="btn btn--outline" id="hero-cta-matches">Match Archive ({allMatches.length})</a>
+          <a href="/opponents/" class="btn btn--outline" id="hero-cta-opponents">Opponent H2H</a>
         </div>
 
         <div class="hero__meta-strip">
@@ -82,10 +53,10 @@ const homeSchemas = [
             </span>
           </div>
           <div>
-            <span class="hero-stat__label">Latest Result</span>
+            <span class="hero-stat__label">Latest Match</span>
             <span class="hero-stat__value">
               {latestMatch ? (
-                <a href={`/matches/${latestMatch.slug}`} style="text-decoration: underline; text-underline-offset: 3px;">
+                <a href={`/matches/${latestMatch.slug}/`} style="text-decoration: underline; text-underline-offset: 3px;">
                   Milan {latestMatch.milanGoals}–{latestMatch.oppGoals} {latestMatch.opponent}
                 </a>
               ) : (
@@ -94,167 +65,165 @@ const homeSchemas = [
             </span>
           </div>
           <div>
-            <span class="hero-stat__label">Verified Archive</span>
-            <span class="hero-stat__value">{allMatches.length} Matches Logged</span>
+            <span class="hero-stat__label">Data Engine</span>
+            <span class="hero-stat__value">Zero AI &bull; Open Data</span>
           </div>
         </div>
       </div>
 
       <div class="hero-visual">
-        <div class="hero-visual__frame">
-          <img
-            src="/media/san-siro-twilight-milan.webp"
-            alt="San Siro stadium twilight exterior with glowing floodlights and spiral concrete ramps"
-            width="1344"
-            height="756"
-            loading="eager"
-            fetchpriority="high"
-            decoding="sync"
-          />
-        </div>
+        <HeroPitchGraphic
+          season={latestSeason}
+          played={latestSeasonStats.played}
+          ppg={latestSeasonStats.ppg}
+          winPct={latestSeasonStats.winPct}
+          cleanSheetPct={latestSeasonStats.cleanSheetPct}
+        />
         <div class="hero-visual__caption">
-          <span>LA SCALA DEL CALCIO &bull; MILANO</span>
+          <span>ALGORITHMIC MATCH ENGINE</span>
           <span>STATIC EDGE EDITION</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Featured Story -->
-  {featuredPost && (
-    <section class="section section--tight">
+  <!-- Latest Automated Match Reports -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Verified Match Ledger</span>
+          <h2>Recent AC Milan Match Reports</h2>
+        </div>
+        <a href="/matches/" class="section-header__link">View all {allMatches.length} matches &rarr;</a>
+      </div>
+
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Season</th>
+              <th>Competition</th>
+              <th>Venue</th>
+              <th>Opponent</th>
+              <th class="num">FT</th>
+              <th>Res</th>
+              <th>Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentMatches.map((m) => {
+              const res = getMatchResult(m);
+              return (
+                <tr>
+                  <td style="font-family: var(--font-mono); font-size: 0.82rem; white-space: nowrap;">{m.date}</td>
+                  <td style="font-family: var(--font-mono); font-size: 0.8rem;">{m.season}</td>
+                  <td>{m.competition} {m.round ? `(${m.round})` : ''}</td>
+                  <td style="font-family: var(--font-mono); font-size: 0.76rem; text-transform: uppercase; color: #5E6068;">
+                    {m.venue}
+                  </td>
+                  <td><strong>{m.opponent}</strong></td>
+                  <td class="num"><strong>{m.milanGoals}–{m.oppGoals}</strong></td>
+                  <td><span class={`res-pill res-pill--${res}`}>{res}</span></td>
+                  <td>
+                    <a href={`/matches/${m.slug}/`} style="font-weight: 600; color: #B11226; white-space: nowrap;">
+                      Read Report &rarr;
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Editorial Articles (shown when published human articles exist) -->
+  {recentPosts.length > 0 && (
+    <section class="section section--tinted">
       <div class="container">
         <div class="section-header">
           <div>
-            <span class="eyebrow">Cover Feature</span>
-            <h2>From the Tactical Desk</h2>
+            <span class="eyebrow">Editorial Journal</span>
+            <h2>Latest Tactical Essays</h2>
           </div>
-          <a href="/blog" class="section-header__link">Browse all articles &rarr;</a>
+          <a href="/blog/" class="section-header__link">All articles &rarr;</a>
         </div>
 
-        <article class="editorial-featured">
-          <a href={`/blog/${featuredPost.slug}`} class="editorial-featured__media" aria-label={featuredPost.title}>
-            <img
-              src={featuredPost.coverImage.dataUrl}
-              alt={featuredPost.coverImage.alt}
-              width={featuredPost.coverImage.width || 1344}
-              height={featuredPost.coverImage.height || 756}
-              loading="lazy"
-              decoding="async"
-            />
-          </a>
-
-          <div class="editorial-featured__body">
-            <div class="post-card__meta">
-              <a href={`/blog/category/${slugifyTerm(featuredPost.category)}`} class="tag tag--crimson">
-                {featuredPost.category}
-              </a>
-              <time datetime={featuredPost.publishedAt}>
-                {new Date(featuredPost.publishedAt).toLocaleDateString('en-US', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                })}
-              </time>
-              {featuredMeta && <span>&bull; {featuredMeta.readingTimeMinutes} min read</span>}
-            </div>
-
-            <h3>
-              <a href={`/blog/${featuredPost.slug}`}>{featuredPost.title}</a>
-            </h3>
-
-            <p>{featuredPost.excerpt}</p>
-
-            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
-              <span style="font-size: 0.88rem; color: var(--text-muted);">
-                By <strong style="color: var(--text-primary);">{featuredPost.authorName}</strong> &mdash; {featuredPost.authorRole}
-              </span>
-              <a href={`/blog/${featuredPost.slug}`} class="btn btn--ink btn--sm">
-                Read Full Analysis &rarr;
-              </a>
-            </div>
-          </div>
-        </article>
+        <div class="post-grid">
+          {recentPosts.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
       </div>
     </section>
   )}
 
-  <!-- Latest Journal Entries -->
-  <section class="section">
-    <div class="container">
-      <div class="section-header">
-        <div>
-          <span class="eyebrow">Latest Dispatches</span>
-          <h2>Recent Journal Articles</h2>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
-          {categories.map((cat) => (
-            <a href={`/blog/category/${slugifyTerm(cat)}`} class="filter-chip">
-              {cat}
-            </a>
-          ))}
-        </div>
-      </div>
-
-      <div class="post-grid">
-        {recentPosts.map((post) => (
-          <PostCard post={post} />
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- Flagship Curated Storefront -->
+  <!-- Original Football Goods — Launching Soon Preview (Zero Fake Prices / Zero Club Marks) -->
   <section class="section section--tinted">
     <div class="container">
       <div class="section-header">
         <div>
-          <span class="eyebrow">Curated Rossoneri Shop</span>
-          <h2>Apparel, Art Prints &amp; Tested Gear</h2>
+          <span class="eyebrow">Shop Preview &bull; Launching Soon</span>
+          <h2>Original Generic Football Goods</h2>
         </div>
-        <a href="/shop" class="section-header__link">View full catalog ({products.length}) &rarr;</a>
+        <a href="/shop/" class="section-header__link">View shop preview &rarr;</a>
       </div>
 
-      <div class="product-grid">
-        {featuredProducts.map((product) => (
-          <ProductCard product={product} />
+      <AffiliateNotice context="shop" />
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.4rem;">
+        {SHOP_PREVIEW_ITEMS.map((item) => (
+          <article
+            style="background: #ffffff; border: 1px solid rgba(17,17,20,0.12); border-radius: 8px; padding: 1.35rem; display: flex; flex-direction: column; gap: 0.55rem;"
+          >
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+              <span class="tag tag--crimson">{item.category}</span>
+              <span class="tag">Preview Only</span>
+            </div>
+            <h3 style="font-size: 1.25rem; margin-top: 0.25rem;">{item.title}</h3>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary); flex: 1;">
+              {item.summary}
+            </p>
+            <p style="margin: 0.5rem 0 0; font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);">
+              {item.format} &bull; Not yet on sale
+            </p>
+          </article>
         ))}
-      </div>
-
-      <div class="disclosure-note" style="margin-top: 2rem;">
-        <strong>Shop Transparency:</strong> Direct stock, Printify, and Printful capsules check out securely right here via <strong>PayPal</strong>. Redbubble art prints and editorial affiliate gear picks link directly to our verified external partners. <a href="/affiliate-disclosure" style="color: var(--crimson); text-decoration: underline;">Read our Affiliate Disclosure</a>.
       </div>
     </div>
   </section>
 
-  <!-- Editorial Architecture & Reader Promise -->
+  <!-- Three Core Pillars -->
   <section class="section">
     <div class="container">
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.75rem;">
         <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.75rem;">
-          <span class="eyebrow">01 &bull; Journalism</span>
-          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Long-Form Calcio Analysis</h3>
+          <span class="eyebrow">01 &bull; Open Data</span>
+          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Zero Scraping, Zero AI</h3>
           <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
-            Zero rumor mills or pop-up ad clutter. Every article is structured with clear headings,
-            table of contents jump links, and evergreen San Siro research.
+            Every metric, trend chart, and match summary is computed deterministically in TypeScript
+            from open-licensed match records—never scraped or fabricated by language models.
           </p>
         </div>
 
         <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.75rem;">
-          <span class="eyebrow">02 &bull; Dropshipping &amp; Studio</span>
-          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Printify, Printful &amp; Redbubble</h3>
+          <span class="eyebrow">02 &bull; Independent</span>
+          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Strict IP Firewall</h3>
           <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
-            Small-batch direct merchandise alongside heavyweight print-on-demand drops shipped
-            from EU and US fulfillment hubs with full PayPal buyer protection.
+            All graphics are original inline SVGs in Editorial Crimson, Deep Charcoal, and warm bone—zero
+            club crests, official kits, or unverified stadium photography.
           </p>
         </div>
 
         <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.75rem;">
-          <span class="eyebrow">03 &bull; Honest Picks</span>
-          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Vetted Affiliate Gear</h3>
+          <span class="eyebrow">03 &bull; Privacy First</span>
+          <h3 style="font-size: 1.45rem; margin: 0.6rem 0 0.65rem;">Zero Pre-Consent Tracking</h3>
           <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
-            From leather firm-ground cleats to Italian tactical hardcover anthologies, every
-            external affiliate recommendation is clearly labeled and editorially vetted.
+            Analytics and advertising scripts are disabled by default, Global Privacy Control (GPC) is
+            honored automatically, and all legal policies are transparent and accessible.
           </p>
         </div>
       </div>

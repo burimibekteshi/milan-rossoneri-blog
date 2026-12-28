@@ -1,15 +1,13 @@
 ---
 import type { SiteSettings, StaticPage } from '../types/content';
-import { hasFootballChartsCredit } from '../lib/milanData';
+import { LEGAL_CONFIG } from '../config/legal';
 
 interface Props {
   settings: SiteSettings;
   pages: StaticPage[];
 }
 
-const { settings, pages } = Astro.props;
-const footerPages = pages.filter((p) => p.navPlacement === 'footer');
-const showFcCredit = hasFootballChartsCredit();
+const showFcCredit = LEGAL_CONFIG.hasFootballChartsCsv;
 const year = new Date().getFullYear();
 ---
 
@@ -25,67 +23,74 @@ const year = new Date().getFullYear();
             aria-hidden="true"
             role="presentation"
           >
-            <rect width="32" height="32" rx="4" fill="#1b1b20" stroke="rgba(246,244,240,0.22)" />
+            <rect width="32" height="32" rx="4" fill="#18181d" stroke="rgba(246,244,240,0.22)" />
             <rect x="6" y="7" width="8" height="18" fill="#B11226" />
             <rect x="18" y="7" width="8" height="18" fill="#F6F4F0" />
           </svg>
           <span class="brand__text">
-            <span class="brand__name" style="color: var(--text-inverse);">Red &amp; Black Report</span>
-            <span class="brand__sub" style="color: var(--text-inverse-muted);">Independent AC Milan Fan Hub</span>
+            <span class="brand__name" style="color: var(--text-inverse);">{LEGAL_CONFIG.brandName}</span>
+            <span class="brand__sub" style="color: var(--text-inverse-muted);">
+              {LEGAL_CONFIG.tagline}
+            </span>
           </span>
         </div>
-        <p style="color: var(--text-inverse-muted); font-size: 0.9rem; max-width: 38ch; margin: 0 0 1rem;">
-          {settings.siteDescription}
+        <p style="color: var(--text-inverse-muted); font-size: 0.88rem; max-width: 44ch; margin: 0 0 0.85rem;">
+          {LEGAL_CONFIG.unofficialDisclaimer}
         </p>
-        <p style="color: #8f8d97; font-size: 0.78rem; max-width: 42ch; margin: 0;">
-          {settings.affiliateDisclosureBanner}
+        <p style="color: #8f909b; font-size: 0.78rem; max-width: 46ch; margin: 0;">
+          {LEGAL_CONFIG.openFootballCredit}
+          {showFcCredit && ` ${LEGAL_CONFIG.footballChartsCredit}`}
         </p>
       </div>
 
       <div>
-        <h2 class="footer-heading">Match Data &amp; Stats</h2>
+        <h2 class="footer-heading">Stats &amp; Coverage</h2>
         <ul class="footer-links">
-          <li><a href="/stats">AC Milan Stats Hub</a></li>
-          <li><a href="/matches">Match Archive</a></li>
-          <li><a href="/opponents">Opponent Head-to-Head</a></li>
-          <li><a href="/blog">Editorial Blog</a></li>
+          <li><a href="/stats/">AC Milan Stats Hub</a></li>
+          <li><a href="/matches/">Match Archive</a></li>
+          <li><a href="/opponents/">Opponent Head-to-Head</a></li>
+          <li><a href="/blog/">Editorial Journal</a></li>
+          <li><a href="/shop/">Football Goods Preview</a></li>
           <li><a href="/rss.xml">RSS Feed</a></li>
         </ul>
       </div>
 
       <div>
-        <h2 class="footer-heading">Shop &amp; Partners</h2>
+        <h2 class="footer-heading">About &amp; Policies</h2>
         <ul class="footer-links">
-          <li><a href="/shop">Full Storefront</a></li>
-          <li><a href="/shop?type=printify">Printify Capsules</a></li>
-          <li><a href="/shop?type=printful">Printful Embroidered</a></li>
-          <li><a href="/shop?type=redbubble">Redbubble Art Prints</a></li>
-          <li><a href="/shop?type=affiliate">Affiliate Gear Picks</a></li>
-          <li><a href="/search">Search Catalog</a></li>
+          <li><a href="/about/">About &amp; Methodology</a></li>
+          <li><a href="/contact/">Contact</a></li>
+          <li><a href="/disclaimer/">Disclaimer</a></li>
+          <li><a href="/affiliate-disclosure/">Affiliate Disclosure</a></li>
         </ul>
       </div>
 
       <div>
-        <h2 class="footer-heading">Publication</h2>
+        <h2 class="footer-heading">Legal &amp; Privacy</h2>
         <ul class="footer-links">
-          <li><a href="/about">About</a></li>
-          <li><a href="/contact">Contact &amp; Support</a></li>
-          {footerPages.map((p) => (
-            <li><a href={`/${p.slug}`}>{p.title}</a></li>
-          ))}
-          <li><a href="/admin">Editor CMS Portal</a></li>
+          <li><a href="/privacy-policy/">Privacy Policy</a></li>
+          <li><a href="/terms/">Terms of Use</a></li>
+          <li><a href="/refunds-shipping/">Refunds &amp; Shipping</a></li>
+          <li><a href="/copyright-dmca/">Copyright &amp; DMCA</a></li>
+          <li>
+            <button
+              type="button"
+              id="open-cookie-settings"
+              style="background: none; border: none; padding: 0; color: #dddbe2; font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px;"
+            >
+              Cookie Settings
+            </button>
+          </li>
         </ul>
       </div>
     </div>
 
     <div class="footer-bottom">
       <span>
-        &copy; {year} Red &amp; Black Report. Independent AC Milan fan publication — not affiliated with,
-        endorsed by, or sponsored by AC Milan S.p.A., Lega Serie A, or Puma.
+        &copy; {year} {LEGAL_CONFIG.brandName}. {LEGAL_CONFIG.copyrightNotice}
       </span>
       <span>
-        OpenFootball (CC0-1.0)
-        {showFcCredit && ' • Data: Football Charts (football-charts.com/dataset) — CC BY 4.0'}
+        {LEGAL_CONFIG.isStagingNoIndex ? 'Staging Preview (noindex active)' : LEGAL_CONFIG.legalDomainDisplay}
       </span>
     </div>
   </div>

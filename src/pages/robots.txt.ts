@@ -1,10 +1,15 @@
 import type { APIRoute } from 'astro';
-import { loadSiteData } from '../lib/content-loader';
+import { LEGAL_CONFIG } from '../config/legal';
 
 export const GET: APIRoute = async () => {
-  const { settings } = await loadSiteData();
-  const siteUrl = settings.siteUrl.replace(/\/+$/, '');
+  // Staging / .pages.dev protection: block all crawlers until SITE_PUBLIC_LAUNCH="true"
+  if (LEGAL_CONFIG.isStagingNoIndex) {
+    return new Response('User-agent: *\nDisallow: /\n', {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
 
+  const siteUrl = LEGAL_CONFIG.siteUrl.replace(/\/+$/, '');
   const body = [
     'User-agent: *',
     'Allow: /',
@@ -17,8 +22,6 @@ export const GET: APIRoute = async () => {
   ].join('\n');
 
   return new Response(body, {
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-    },
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   });
 };

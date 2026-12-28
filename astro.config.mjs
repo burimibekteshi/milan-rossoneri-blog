@@ -2,7 +2,17 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-const SITE_URL = process.env.SITE_URL || 'https://milan-rossoneri-blog.pages.dev';
+/**
+ * Domain & staging configuration:
+ * Set PUBLIC_SITE_URL="https://<your-clean-custom-domain>" and SITE_PUBLIC_LAUNCH="true"
+ * in Cloudflare Pages Environment Variables ONLY after attaching your final custom domain
+ * (avoid club/stadium terms such as "milan", "acm", "rossoneri", "sansiro", or "1899").
+ */
+const SITE_URL = (
+  process.env.PUBLIC_SITE_URL ||
+  process.env.SITE_URL ||
+  'https://milan-rossoneri-blog.pages.dev'
+).replace(/\/+$/, '');
 
 export default defineConfig({
   site: SITE_URL,

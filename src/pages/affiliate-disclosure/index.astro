@@ -1,0 +1,82 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Affiliate Disclosure', path: '/affiliate-disclosure' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Affiliate Disclosure | ${LEGAL_CONFIG.brandName}`}
+  description="Plain-English FTC-style affiliate and commercial link disclosure for Red & Black Report."
+  canonicalPath="/affiliate-disclosure"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Affiliate Disclosure</span>
+      </nav>
+      <span class="eyebrow">Commercial Transparency</span>
+      <h1>Affiliate &amp; Material Connection Disclosure</h1>
+      <p class="page-banner__lead">
+        Last updated: {LEGAL_CONFIG.lastUpdated} &bull; Domain: <code>{LEGAL_CONFIG.legalDomainDisplay}</code>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow prose">
+      <h2>1. Plain-English Disclosure of Affiliate Commissions</h2>
+      <p>
+        In accordance with the U.S. Federal Trade Commission (FTC) Endorsement Guides and international
+        consumer transparency standards, <strong>{LEGAL_CONFIG.brandName}</strong> discloses that some
+        outbound commercial links on this site may be affiliate links. If you click a marked affiliate
+        link and complete a qualifying purchase on an external retailer’s website, we may earn a
+        referral commission at <strong>no extra cost to you</strong>.
+      </p>
+      <p>
+        Whenever affiliate or commercial links appear on a page, we display a plain-English disclosure
+        notice directly before those links and mark outbound commercial URLs with{' '}
+        <code>rel=&quot;sponsored nofollow noopener noreferrer&quot;</code>.
+      </p>
+
+      <h2>2. Strict Separation Between Algorithmic Stats &amp; Commercial Links</h2>
+      <p>
+        Our match statistics, SVG charts, head-to-head ledgers, and deterministic match reports are
+        computed automatically from verified match results. No retailer, affiliate network, or sponsor
+        can pay to alter our match data, rankings, or editorial opinions.
+      </p>
+
+      <h2>3. Original Football Goods vs. Official Club Gear</h2>
+      <p>
+        Any original digital workbooks, tactical posters, notebooks, or minimalist{' '}
+        <strong>{LEGAL_CONFIG.brandName}</strong> apparel previewed or offered in the future are
+        independent generic football designs created for our publication—they are{' '}
+        <strong>not official club merchandise</strong>. Official club kits or licensed football
+        products, if ever referenced, are sold solely by authorized third-party retailers via clearly
+        labeled external affiliate links.
+      </p>
+
+      <h2>4. Questions</h2>
+      <p>
+        For questions about any link or partner relationship on <code>{LEGAL_CONFIG.legalDomainDisplay}</code>,
+        contact <code>{LEGAL_CONFIG.contactEmail}</code>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

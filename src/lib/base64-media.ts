@@ -67,13 +67,13 @@ export function resolveBuildTimeImage(
 export function resolveSocialImageUrl(imagePath: string, siteUrl: string): string {
   const base = siteUrl.replace(/\/+$/, '');
   if (!imagePath) {
-    return `${base}/media/san-siro-twilight-milan.jpg`;
+    return `${base}/favicon.svg`;
   }
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
     return imagePath;
   }
   if (imagePath.startsWith('data:')) {
-    return `${base}/media/san-siro-twilight-milan.jpg`;
+    return `${base}/favicon.svg`;
   }
   if (imagePath.endsWith('.webp') && imagePath.startsWith('/media/') && !imagePath.startsWith('/media/generated/')) {
     const jpgCandidate = imagePath.replace(/\.webp$/, '.jpg');

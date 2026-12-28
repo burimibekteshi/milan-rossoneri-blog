@@ -1,0 +1,80 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Disclaimer', path: '/disclaimer' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Disclaimer | ${LEGAL_CONFIG.brandName}`}
+  description="Independent fan publication disclaimer, non-affiliation statement, statistical accuracy notice, and no-advice notice for Red & Black Report."
+  canonicalPath="/disclaimer"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Disclaimer</span>
+      </nav>
+      <span class="eyebrow">Legal &amp; Non-Affiliation</span>
+      <h1>Editorial &amp; Non-Affiliation Disclaimer</h1>
+      <p class="page-banner__lead">
+        Last updated: {LEGAL_CONFIG.lastUpdated} &bull; Domain: <code>{LEGAL_CONFIG.legalDomainDisplay}</code>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow prose">
+      <h2>1. Independent Fan Publication — No Official Affiliation</h2>
+      <p>{LEGAL_CONFIG.unofficialDisclaimer}</p>
+      <p>
+        <strong>{LEGAL_CONFIG.brandName}</strong> is operated independently by{' '}
+        <code>{LEGAL_CONFIG.operatorName}</code>. Nothing on this website should be interpreted as an
+        official club statement, official merchandise storefront, or endorsement by any football club,
+        league, federation, stadium operator, or kit manufacturer.
+      </p>
+
+      <h2>2. Nominative &amp; Editorial Reference Purpose</h2>
+      <p>
+        References to AC Milan, Serie A, Coppa Italia, UEFA competitions, and opponent clubs appear
+        strictly to identify factual sporting events, historical results, head-to-head statistics, and
+        independent fan commentary. All third-party club names, competition names, and trademarks
+        remain the property of their respective owners.
+      </p>
+
+      <h2>3. Statistics &amp; Match Reports Provided &ldquo;As Is&rdquo;</h2>
+      <p>
+        All statistics, points-per-game projections, streaks, charts, and deterministic match reports
+        are compiled from open-licensed datasets and factual match logs for informational and
+        entertainment purposes only. While we validate our datasets before every build, all figures
+        are provided on an <strong>&ldquo;as is&rdquo;</strong> and <strong>&ldquo;as available&rdquo;</strong>
+        basis without warranty of completeness, timeliness, or absolute accuracy. If you spot a
+        factual error, please email <code>{LEGAL_CONFIG.contactEmail}</code>.
+      </p>
+
+      <h2>4. No Betting, Gambling, Financial, or Legal Advice</h2>
+      <p>
+        Nothing published on {LEGAL_CONFIG.brandName} constitutes sports betting tips, gambling
+        advice, financial advice, or legal advice. Statistical projections (such as 38-match points
+        pace) are simple mathematical extrapolations of past results and do not predict future match
+        outcomes.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

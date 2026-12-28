@@ -107,7 +107,7 @@ export function generateMatchNarrative(
     headline = deterministicPick(
       [
         `AC Milan Claim ${scoreline} Win Over ${match.opponent}`,
-        `Rossoneri Take Maximum Points Against ${match.opponent} (${scoreline})`,
+        `AC Milan Take Maximum Points Against ${match.opponent} (${scoreline})`,
       ],
       `${match.slug}-hl`
     );
@@ -271,7 +271,7 @@ export function generateSeasonBlurb(
     splits.home.played > 0 && splits.away.played > 0
       ? splits.home.ppg >= splits.away.ppg
         ? `Milan earned ${splits.home.ppg.toFixed(2)} PPG at home compared with ${splits.away.ppg.toFixed(2)} PPG on the road.`
-        : `Notably, Milan outperformed away from home (${splits.away.ppg.toFixed(2)} PPG) relative to San Siro (${splits.home.ppg.toFixed(2)} PPG).`
+        : `Notably, AC Milan outperformed away from home (${splits.away.ppg.toFixed(2)} PPG) relative to home matches (${splits.home.ppg.toFixed(2)} PPG).`
       : '';
 
   const streakClause =

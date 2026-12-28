@@ -1,0 +1,220 @@
+---
+/**
+ * Static-friendly privacy & cookie consent banner.
+ *
+ * IMPORTANT COMPLIANCE NOTE:
+ * - Loads ZERO non-essential scripts before explicit user opt-in.
+ * - Provides symmetric, equal-weight one-click "Accept All" and "Reject All" buttons (no dark patterns).
+ * - Respects Global Privacy Control (navigator.globalPrivacyControl === true).
+ * - Persists choice in localStorage ("rbr_cookie_consent_v1") and can be reopened anytime
+ *   via the footer "Cookie Settings" button (#open-cookie-settings).
+ * - BEFORE enabling personalized Google AdSense ads in the EEA, UK, or Switzerland,
+ *   a Google-certified IAB TCF CMP + Google Consent Mode v2 MUST replace or wrap this banner.
+ */
+import { LEGAL_CONFIG } from '../../config/legal';
+---
+
+<div
+  id="cookie-consent-banner"
+  role="dialog"
+  aria-modal="false"
+  aria-label="Cookie and Privacy Preferences"
+  data-adsense-enabled={String(LEGAL_CONFIG.adsenseEnabled)}
+  data-analytics-enabled={String(LEGAL_CONFIG.analyticsEnabled)}
+  style="display: none; position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 200; max-width: 780px; margin-inline: auto; background: #111114; color: #F6F4F0; border: 1px solid rgba(246,244,240,0.2); border-top: 3px solid #B11226; border-radius: 8px; padding: 1.25rem 1.4rem; box-shadow: 0 20px 50px rgba(0,0,0,0.45);"
+>
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.75rem;">
+    <div>
+      <strong style="font-family: var(--font-serif); font-size: 1.15rem; color: #ffffff;">
+        Your Privacy &amp; Cookie Choices
+      </strong>
+      <p style="margin: 0.3rem 0 0; font-size: 0.85rem; color: #c7c8d0; line-height: 1.5;">
+        {LEGAL_CONFIG.brandName} uses essential storage only by default. No analytics or advertising
+        scripts load without your explicit consent. We honor Global Privacy Control (GPC) signals.
+        See our{' '}
+        <a href="/privacy-policy/" style="color: #ffffff; text-decoration: underline;">
+          Privacy Policy
+        </a>
+        .
+      </p>
+    </div>
+  </div>
+
+  <!-- Granular Preferences Panel (toggleable) -->
+  <div
+    id="cookie-prefs-panel"
+    style="display: none; margin-block: 0.9rem; padding: 0.85rem 1rem; background: #1a1a20; border: 1px solid rgba(246,244,240,0.12); border-radius: 6px; font-size: 0.84rem;"
+  >
+    <div style="display: grid; gap: 0.65rem;">
+      <label style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+        <span>
+          <strong>Necessary</strong> &mdash; Essential local storage for consent choice &amp; site security (always active).
+        </span>
+        <input type="checkbox" checked disabled aria-label="Necessary cookies always active" />
+      </label>
+
+      <label style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; cursor: pointer;">
+        <span>
+          <strong>Analytics</strong> &mdash; Aggregated traffic measurement ({LEGAL_CONFIG.analyticsEnabled ? 'opt-in' : 'currently disabled site-wide'}).
+        </span>
+        <input type="checkbox" id="consent-toggle-analytics" />
+      </label>
+
+      <label style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; cursor: pointer;">
+        <span>
+          <strong>Advertising</strong> &mdash; Ad measurement &amp; personalization ({LEGAL_CONFIG.adsenseEnabled ? 'opt-in' : 'currently disabled site-wide'}).
+        </span>
+        <input type="checkbox" id="consent-toggle-ads" />
+      </label>
+    </div>
+
+    <div style="margin-top: 0.85rem;">
+      <button
+        type="button"
+        id="consent-save-prefs"
+        class="btn btn--sm"
+        style="background: #F6F4F0; color: #111114; border: 1px solid #F6F4F0; font-weight: 600;"
+      >
+        Save Preferences
+      </button>
+    </div>
+  </div>
+
+  <!-- Symmetric equal-weight action buttons -->
+  <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-top: 0.85rem;">
+    <button
+      type="button"
+      id="consent-reject-all"
+      style="flex: 1 1 150px; padding: 0.68rem 1rem; border-radius: 4px; border: 1px solid #F6F4F0; background: #18181d; color: #F6F4F0; font-size: 0.88rem; font-weight: 600;"
+    >
+      Reject All
+    </button>
+    <button
+      type="button"
+      id="consent-accept-all"
+      style="flex: 1 1 150px; padding: 0.68rem 1rem; border-radius: 4px; border: 1px solid #F6F4F0; background: #F6F4F0; color: #111114; font-size: 0.88rem; font-weight: 600;"
+    >
+      Accept All
+    </button>
+    <button
+      type="button"
+      id="consent-customize-btn"
+      style="padding: 0.68rem 0.9rem; border-radius: 4px; border: 1px solid rgba(246,244,240,0.3); background: transparent; color: #d4d5dd; font-size: 0.84rem; font-weight: 500;"
+    >
+      Customize
+    </button>
+  </div>
+</div>
+
+<script>
+  interface ConsentState {
+    necessary: true;
+    analytics: boolean;
+    advertising: boolean;
+    gpcApplied: boolean;
+    updatedAt: string;
+  }
+
+  const KEY = 'rbr_cookie_consent_v1';
+  const banner = document.getElementById('cookie-consent-banner');
+  const prefsPanel = document.getElementById('cookie-prefs-panel');
+  const acceptBtn = document.getElementById('consent-accept-all');
+  const rejectBtn = document.getElementById('consent-reject-all');
+  const customizeBtn = document.getElementById('consent-customize-btn');
+  const savePrefsBtn = document.getElementById('consent-save-prefs');
+  const analyticsToggle = document.getElementById('consent-toggle-analytics') as HTMLInputElement | null;
+  const adsToggle = document.getElementById('consent-toggle-ads') as HTMLInputElement | null;
+  const reopenBtn = document.getElementById('open-cookie-settings');
+
+  function readConsent(): ConsentState | null {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      return JSON.parse(raw) as ConsentState;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeConsent(state: ConsentState): void {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch {
+      // Ignore private mode storage errors
+    }
+    window.dispatchEvent(new CustomEvent('rbr:consent-updated', { detail: state }));
+  }
+
+  function syncToggles(state: ConsentState | null): void {
+    if (analyticsToggle) analyticsToggle.checked = Boolean(state?.analytics);
+    if (adsToggle) adsToggle.checked = Boolean(state?.advertising);
+  }
+
+  function hideBanner(): void {
+    if (banner) banner.style.display = 'none';
+  }
+
+  function showBanner(openCustomize = false): void {
+    syncToggles(readConsent());
+    if (banner) banner.style.display = 'block';
+    if (prefsPanel) prefsPanel.style.display = openCustomize ? 'block' : 'none';
+  }
+
+  if (banner) {
+    const gpcEnabled = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
+    const existing = readConsent();
+
+    if (gpcEnabled && !existing) {
+      // Respect Global Privacy Control automatically with non-essential categories opted out
+      writeConsent({
+        necessary: true,
+        analytics: false,
+        advertising: false,
+        gpcApplied: true,
+        updatedAt: new Date().toISOString(),
+      });
+    } else if (!existing) {
+      showBanner(false);
+    }
+
+    acceptBtn?.addEventListener('click', () => {
+      writeConsent({
+        necessary: true,
+        analytics: true,
+        advertising: true,
+        gpcApplied: false,
+        updatedAt: new Date().toISOString(),
+      });
+      hideBanner();
+    });
+
+    rejectBtn?.addEventListener('click', () => {
+      writeConsent({
+        necessary: true,
+        analytics: false,
+        advertising: false,
+        gpcApplied: gpcEnabled,
+        updatedAt: new Date().toISOString(),
+      });
+      hideBanner();
+    });
+
+    customizeBtn?.addEventListener('click', () => {
+      if (!prefsPanel) return;
+      prefsPanel.style.display = prefsPanel.style.display === 'none' ? 'block' : 'none';
+    });
+
+    savePrefsBtn?.addEventListener('click', () => {
+      writeConsent({
+        necessary: true,
+        analytics: Boolean(analyticsToggle?.checked),
+        advertising: Boolean(adsToggle?.checked),
+        gpcApplied: false,
+        updatedAt: new Date().toISOString(),
+      });
+      hideBanner();
+    });
+
+    reopenBtn?.addEventListener('click', () => showBanner(true));
+  }
+</script>

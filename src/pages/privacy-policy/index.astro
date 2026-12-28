@@ -1,0 +1,137 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/milan-data.css';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Privacy Policy', path: '/privacy-policy' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Privacy Policy | ${LEGAL_CONFIG.brandName}`}
+  description="Privacy policy, GDPR rights, Global Privacy Control (GPC) handling, external merchant disclosures, and cookie table for Red & Black Report."
+  canonicalPath="/privacy-policy"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Privacy Policy</span>
+      </nav>
+      <span class="eyebrow">Privacy &amp; Data Protection</span>
+      <h1>Privacy Policy</h1>
+      <p class="page-banner__lead">
+        Last updated: {LEGAL_CONFIG.lastUpdated} &bull; Operator: <code>{LEGAL_CONFIG.operatorName}</code>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow prose">
+      <h2>1. Data Controller &amp; Contact</h2>
+      <p>
+        This Privacy Policy explains how <strong>{LEGAL_CONFIG.brandName}</strong> (<code>{LEGAL_CONFIG.legalDomainDisplay}</code>),
+        operated by <code>{LEGAL_CONFIG.operatorName}</code> (<code>{LEGAL_CONFIG.physicalAddress}</code>),
+        handles information when you visit our website. For privacy requests, contact{' '}
+        <code>{LEGAL_CONFIG.privacyEmail}</code>.
+      </p>
+
+      <h2>2. Hosting Infrastructure &amp; Server Logs (Cloudflare Pages)</h2>
+      <p>
+        This website is served as a static site via Cloudflare Pages. Standard edge security and
+        network routing logs (such as IP address, browser user-agent, requested URL, and timestamp)
+        may be processed temporarily by Cloudflare to deliver pages and protect against DDoS attacks
+        and abuse.
+      </p>
+
+      <h2>3. Contact Emails &amp; Reader Communications</h2>
+      <p>
+        If you contact us via <code>{LEGAL_CONFIG.contactEmail}</code>, <code>{LEGAL_CONFIG.privacyEmail}</code>,
+        or <code>{LEGAL_CONFIG.dmcaEmail}</code>, we use your email address and message contents solely
+        to respond to your inquiry, correct factual errors, or handle legal notices. We do not sell
+        or rent reader email addresses.
+      </p>
+
+      <h2>4. External Merchants &amp; Payment Processors</h2>
+      <p>
+        {LEGAL_CONFIG.brandName} does <strong>not</strong> process or store credit card numbers or
+        PayPal credentials on this static site. When future digital downloads, print-on-demand goods,
+        or affiliate products are purchased, checkout and payment processing are handled directly by
+        external merchants and payment processors (such as Payhip, Gumroad, Redbubble, Printful, or
+        affiliated retailers) under their own privacy policies.
+      </p>
+
+      <h2>5. Analytics &amp; Advertising Status</h2>
+      <ul>
+        <li>
+          <strong>Analytics:</strong> Currently{' '}
+          <strong>{LEGAL_CONFIG.analyticsEnabled ? 'enabled (opt-in only)' : 'disabled site-wide'}</strong>.
+          No analytics scripts load before explicit consent.
+        </li>
+        <li>
+          <strong>Google AdSense / Advertising:</strong> Currently{' '}
+          <strong>{LEGAL_CONFIG.adsenseEnabled ? 'enabled (opt-in only)' : 'disabled site-wide'}</strong>.
+          No advertising scripts or personalized ad cookies load on this site at present. Before any
+          personalized Google AdSense ads are enabled for visitors in the EEA, UK, or Switzerland, a
+          Google-certified IAB TCF Consent Management Platform (CMP) integrated with Google Consent
+          Mode v2 will be deployed.
+        </li>
+      </ul>
+
+      <h2>6. Global Privacy Control (GPC) &amp; Your Privacy Rights</h2>
+      <p>
+        We automatically detect and honor browser <strong>Global Privacy Control (GPC)</strong>{' '}
+        signals (<code>navigator.globalPrivacyControl</code>), defaulting non-essential consent
+        categories to opted-out.
+      </p>
+      <p>
+        Under the GDPR and comparable privacy laws, you have the right to request access to,
+        rectification of, or erasure of your personal data, to object to or restrict processing, and
+        to withdraw consent at any time via the <strong>Cookie Settings</strong> button in the footer
+        or by emailing <code>{LEGAL_CONFIG.privacyEmail}</code>.
+      </p>
+
+      <h2>7. Accurate Cookie &amp; Local Storage Table (What Runs Right Now)</h2>
+      <div class="data-table-wrap" style="margin-block: 1.25rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Key / Storage</th>
+              <th>Type</th>
+              <th>Purpose</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>rbr_cookie_consent_v1</code></td>
+              <td>localStorage (Necessary)</td>
+              <td>Stores your privacy/consent choice and GPC status so we do not re-prompt on every page.</td>
+              <td>Persistent until cleared or updated via Cookie Settings</td>
+            </tr>
+            <tr>
+              <td>Analytics / Ad Cookies</td>
+              <td>None active</td>
+              <td>No analytics or advertising cookies are set while feature flags remain disabled.</td>
+              <td>N/A</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

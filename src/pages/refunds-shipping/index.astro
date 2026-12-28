@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Refunds & Shipping', path: '/refunds-shipping' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Refunds & Shipping Policy | ${LEGAL_CONFIG.brandName}`}
+  description="Refunds, EU 14-day digital withdrawal & Article 16(m) waiver notice, third-party POD fulfillment, and external affiliate purchase policies for Red & Black Report."
+  canonicalPath="/refunds-shipping"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Refunds &amp; Shipping</span>
+      </nav>
+      <span class="eyebrow">Consumer Protection</span>
+      <h1>Refunds &amp; Shipping Policy</h1>
+      <p class="page-banner__lead">
+        Last updated: {LEGAL_CONFIG.lastUpdated} &bull; Domain: <code>{LEGAL_CONFIG.legalDomainDisplay}</code>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow prose">
+      <p>
+        Our shop is currently in preview mode with no active checkout on this site. When original
+        products or partner links become available, fulfillment, shipping, and refunds are separated
+        into three clear categories:
+      </p>
+
+      <h2>1. Digital PDF Downloads</h2>
+      <p>
+        For original digital products (such as printable match logs or tactical workbooks) delivered
+        via external digital merchants (e.g., Payhip or Gumroad):
+      </p>
+      <ul>
+        <li>
+          <strong>EU Consumer Rights Directive (2011/83/EU):</strong> Consumers in the European
+          Union ordinarily hold a 14-day statutory right of withdrawal. Under{' '}
+          <strong>Article 16(m) of Directive 2011/83/EU</strong>, where digital content is delivered
+          immediately without a physical medium, the withdrawal right may be waived once download
+          begins <em>only</em> with your prior express consent and acknowledgment at checkout.
+        </li>
+        <li>
+          <strong>Defective or Corrupted Files:</strong> Regardless of download status, if a digital
+          file is corrupted, unreadable, or materially not as described, contact{' '}
+          <code>{LEGAL_CONFIG.contactEmail}</code> with your receipt reference and we will provide a
+          working replacement file or assist with a refund.
+        </li>
+      </ul>
+
+      <h2>2. Third-Party Print-on-Demand (POD) Merchandise</h2>
+      <p>
+        Any original physical goods (such as minimalist <strong>{LEGAL_CONFIG.brandName}</strong>{' '}
+        apparel, notebooks, or geometric posters) fulfilled through third-party print-on-demand
+        partners (e.g., Printful, Printify, or Redbubble) are produced, shipped, and governed by the
+        applicable partner’s production timelines, shipping rates, and return/replacement policies for
+        misprinted or transit-damaged items.
+      </p>
+
+      <h2>3. External Official Club Gear &amp; Affiliate Purchases</h2>
+      <p>
+        Official licensed club apparel or football equipment purchased by clicking an external
+        affiliate link is sold, billed, shipped, and supported exclusively by that third-party
+        retailer. All returns, exchanges, warranties, and shipping inquiries must be directed to the
+        merchant where you completed checkout.
+      </p>
+
+      <h2>4. Support Contact</h2>
+      <p>
+        For assistance with any order issue related to {LEGAL_CONFIG.brandName}, email{' '}
+        <code>{LEGAL_CONFIG.contactEmail}</code>.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

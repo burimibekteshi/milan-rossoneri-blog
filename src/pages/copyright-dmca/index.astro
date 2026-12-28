@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const showFcCredit = LEGAL_CONFIG.hasFootballChartsCsv;
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Copyright & DMCA', path: '/copyright-dmca' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Copyright, DMCA & Open-Data Licensing | ${LEGAL_CONFIG.brandName}`}
+  description="Copyright policy, DMCA notice-and-takedown procedure, zero club-crest commitment, and CC0-1.0 / CC BY 4.0 open-data attribution for Red & Black Report."
+  canonicalPath="/copyright-dmca"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Copyright &amp; DMCA</span>
+      </nav>
+      <span class="eyebrow">Intellectual Property &amp; Open Data</span>
+      <h1>Copyright, DMCA &amp; Open-Data Attribution</h1>
+      <p class="page-banner__lead">
+        Last updated: {LEGAL_CONFIG.lastUpdated} &bull; IP Contact: <code>{LEGAL_CONFIG.dmcaEmail}</code>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow prose">
+      <h2>1. Original Graphics &amp; Zero Official Club Assets Policy</h2>
+      <p>
+        <strong>{LEGAL_CONFIG.brandName}</strong> does not intentionally host official club crests,
+        badges, kit graphics, press agency photographs, player likenesses, or copyrighted match
+        broadcast footage. All scoreboards, charts, and hero diagrams on this site are custom inline
+        SVG graphics authored specifically for this publication.
+      </p>
+
+      <h2>2. Copyright &amp; Trademark Notice-and-Takedown Procedure</h2>
+      <p>
+        If you believe any content on <code>{LEGAL_CONFIG.legalDomainDisplay}</code> infringes your
+        copyright or trademark rights, please send a written notice to{' '}
+        <code>{LEGAL_CONFIG.dmcaEmail}</code> including:
+      </p>
+      <ol>
+        <li>Identification of the copyrighted work or trademark claimed to have been infringed.</li>
+        <li>The exact URL(s) on <code>{LEGAL_CONFIG.legalDomainDisplay}</code> where the material appears.</li>
+        <li>Your name, organization (if applicable), and contact email address.</li>
+        <li>A good-faith statement that the disputed use is not authorized by the rights holder or the law.</li>
+      </ol>
+      <p>
+        Valid notices are reviewed promptly and infringing material is removed or corrected without
+        unnecessary delay.
+      </p>
+
+      <h2>3. Open-Data Licensing &amp; Attribution</h2>
+      <ul>
+        <li>
+          <strong>OpenFootball (CC0-1.0 Public Domain):</strong> Historical Serie A match results
+          are sourced from{' '}
+          <a href="https://github.com/openfootball/football.json" target="_blank" rel="noopener noreferrer">
+            openfootball/football.json
+          </a>{' '}
+          under the Creative Commons CC0 1.0 Universal Public Domain Dedication.
+        </li>
+        <li>
+          <strong>2026–27 Factual Match Log:</strong> Basic factual match results (dates, opponents,
+          venues, and scores) stored in <code>src/data/milan-2026-27.json</code>.
+        </li>
+        <li>
+          <strong>Football Charts Open Dataset (CC BY 4.0 — Optional Enrichment):</strong>{' '}
+          {showFcCredit ? (
+            <>
+              <strong>Currently Active:</strong> Data:{' '}
+              <a href="https://www.football-charts.com/dataset" target="_blank" rel="noopener noreferrer">
+                Football Charts (football-charts.com/dataset)
+              </a>{' '}
+              (Zenodo DOI: <code>10.5281/zenodo.22295583</code>) &mdash; licensed under CC BY 4.0.
+              Changes made: filtered strictly to AC Milan matches and aggregated into charts and
+              deterministic match summaries.
+            </>
+          ) : (
+            <>
+              Supported via optional local CSV import (<code>football-charts.com/dataset</code>, DOI{' '}
+              <code>10.5281/zenodo.22295583</code>, CC BY 4.0); not currently active in the live
+              dataset. When activated, full CC BY 4.0 attribution displays automatically site-wide.
+            </>
+          )}
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

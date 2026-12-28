@@ -37,27 +37,36 @@ export function absoluteUrl(pathname: string, siteUrl: string): string {
   return `${base}${normalized.replace(/\/+$/, '')}/`;
 }
 
+import { getRealSocialUrls, LEGAL_CONFIG } from '../config/legal';
+
 export function buildBaseGraph(settings: SiteSettings): Record<string, unknown>[] {
-  const siteUrl = settings.siteUrl.replace(/\/+$/, '');
-  return [
-    {
-      '@type': 'Organization',
-      '@id': `${siteUrl}/#organization`,
-      name: settings.siteName,
-      url: `${siteUrl}/`,
-      description: settings.siteDescription,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${siteUrl}/favicon.svg`,
-      },
-      sameAs: Object.values(settings.socialLinks || {}).filter(Boolean),
+  const siteUrl = (LEGAL_CONFIG.siteUrl || settings.siteUrl).replace(/\/+$/, '');
+  const realSocials = getRealSocialUrls();
+
+  const orgNode: Record<string, unknown> = {
+    '@type': 'Organization',
+    '@id': `${siteUrl}/#organization`,
+    name: LEGAL_CONFIG.brandName,
+    url: `${siteUrl}/`,
+    description: LEGAL_CONFIG.siteDescription,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${siteUrl}/favicon.svg`,
     },
+  };
+
+  if (realSocials.length > 0) {
+    orgNode.sameAs = realSocials;
+  }
+
+  return [
+    orgNode,
     {
       '@type': 'WebSite',
       '@id': `${siteUrl}/#website`,
       url: `${siteUrl}/`,
-      name: settings.siteName,
-      description: settings.siteDescription,
+      name: LEGAL_CONFIG.brandName,
+      description: LEGAL_CONFIG.siteDescription,
       publisher: { '@id': `${siteUrl}/#organization` },
       potentialAction: {
         '@type': 'SearchAction',

@@ -161,7 +161,7 @@ const { settings } = Astro.props;
         itemsEl.innerHTML = `
           <div style="text-align: center; padding: 3rem 1rem;">
             <p style="color: var(--text-muted); margin-bottom: 1rem;">Your shopping bag is currently empty.</p>
-            <a href="/shop" class="btn btn--outline btn--sm">Browse Rossoneri Store</a>
+            <a href="/shop/" class="btn btn--outline btn--sm">Browse Shop Preview</a>
           </div>
         `;
         paypalContainer.innerHTML = '';
@@ -234,7 +234,7 @@ const { settings } = Astro.props;
               actions.order.create({
                 purchase_units: [
                   {
-                    description: "Milan Rossoneri's Blog Order",
+                    description: 'Red & Black Report Order',
                     amount: {
                       currency_code: currency,
                       value: total.toFixed(2),
@@ -325,7 +325,7 @@ const { settings } = Astro.props;
         orderNumber,
         paypalOrderId: `SANDBOX-DEMO-${Date.now()}`,
         paypalPayerEmail: 'demo-buyer@example.com',
-        paypalPayerName: 'Demo Rossoneri Supporter',
+        paypalPayerName: 'Demo Supporter',
         paypalStatus: 'DEMO_SIMULATED',
         currency,
         subtotal,

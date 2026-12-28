@@ -1,38 +1,57 @@
 ---
-import { hasFootballChartsCredit } from '../lib/milanData';
+import { LEGAL_CONFIG } from '../config/legal';
 
-const showFcCredit = hasFootballChartsCredit();
+const showFcCredit = LEGAL_CONFIG.hasFootballChartsCsv;
 ---
 
 <aside
   class="methodology-box"
-  aria-label="Data Methodology and Attribution"
+  aria-label="Data Methodology and Open-Data Attribution"
   style="margin-top: 3rem; padding: 1.35rem 1.5rem; background: #F6F4F0; border: 1px solid rgba(17,17,19,0.12); border-radius: 8px; font-size: 0.88rem; color: #5E6068;"
 >
   <div style="font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #B11226; margin-bottom: 0.45rem;">
-    Data Methodology &amp; Open Licensing
+    Data Methodology &amp; Open-Data Attribution
   </div>
-  <p style="margin: 0 0 0.6rem; color: #111113;">
-    All statistics, SVG charts, and match summaries on <strong>Red &amp; Black Report</strong> are computed
+  <p style="margin: 0 0 0.6rem; color: #111114;">
+    All statistics, inline SVG charts, and match summaries on <strong>{LEGAL_CONFIG.brandName}</strong> are computed
     deterministically in TypeScript directly from verified match JSON records—with <strong>zero AI text generation</strong>,
-    zero web scraping, and zero invented injuries, quotes, or transfer rumors.
+    zero web scraping, and zero invented quotes, injuries, or transfer rumors.
   </p>
   <ul style="margin: 0 0 0.6rem; padding-left: 1.2rem; display: grid; gap: 0.25rem;">
     <li>
-      <strong>Historical Serie A Archive (CC0-1.0 Public Domain):</strong> Sourced from
-      <code>openfootball/football.json</code>, filtered strictly to completed AC Milan fixtures.
+      <strong>Historical Serie A Archive (CC0-1.0 Public Domain):</strong>{' '}
+      <a
+        href="https://github.com/openfootball/football.json"
+        target="_blank"
+        rel="noopener noreferrer"
+        style="color: #B11226; text-decoration: underline;"
+      >
+        openfootball/football.json
+      </a>
+      , filtered strictly to completed AC Milan fixtures.
     </li>
     <li>
-      <strong>2026–27 Season Log:</strong> Maintained manually as basic factual match records
-      (dates, venues, scores, optional scorers &amp; cards) in <code>src/data/milan-2026-27.json</code>.
+      <strong>2026–27 Season Log:</strong> Synced from CC0-1.0 open match logs and/or recorded as basic
+      factual match results in <code>src/data/milan-2026-27.json</code>.
     </li>
     {showFcCredit && (
       <li>
-        <strong>Goal-Timing &amp; Halftime Enrichment:</strong> Data: Football Charts (football-charts.com/dataset) &mdash; CC BY 4.0.
+        <strong>Goal-Timing &amp; Halftime Enrichment (CC BY 4.0):</strong>{' '}
+        Data:{' '}
+        <a
+          href="https://www.football-charts.com/dataset"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="color: #B11226; text-decoration: underline;"
+        >
+          Football Charts (football-charts.com/dataset)
+        </a>{' '}
+        (DOI: <code>10.5281/zenodo.22295583</code>) &mdash; CC BY 4.0. Changes made: filtered to AC Milan matches
+        and aggregated into charts and match summaries.
       </li>
     )}
   </ul>
   <p style="margin: 0; font-size: 0.8rem;">
-    Independent AC Milan fan publication — not affiliated with, endorsed by, or sponsored by AC Milan S.p.A., Lega Serie A, or Puma.
+    {LEGAL_CONFIG.unofficialDisclaimer}
   </p>
 </aside>

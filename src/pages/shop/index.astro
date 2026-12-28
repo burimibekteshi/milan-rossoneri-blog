@@ -1,28 +1,20 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ProductCard from '../../components/ProductCard.astro';
+import AffiliateNotice from '../../components/legal/AffiliateNotice.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
 import { loadSiteData } from '../../lib/content-loader';
-import { buildBreadcrumbSchema, buildItemListSchema } from '../../lib/seo';
+import { SHOP_PREVIEW_ITEMS } from '../../data/shopPreview';
+import { buildBreadcrumbSchema } from '../../lib/seo';
 
-const { settings, products, pages } = await loadSiteData();
-const categories = Array.from(new Set(products.map((p) => p.category)));
+const { settings, pages } = await loadSiteData();
 
 const schemas = [
   buildBreadcrumbSchema(
     [
       { name: 'Home', path: '/' },
-      { name: 'Shop', path: '/shop' },
+      { name: 'Shop Preview', path: '/shop' },
     ],
-    settings.siteUrl
-  ),
-  buildItemListSchema(
-    `${settings.siteName} Storefront Catalog`,
-    products.map((p) => ({
-      name: p.name,
-      path: `/shop/${p.slug}`,
-      image: p.images[0]?.dataUrl,
-    })),
-    settings.siteUrl
+    LEGAL_CONFIG.siteUrl
   ),
 ];
 ---
@@ -30,8 +22,8 @@ const schemas = [
 <BaseLayout
   settings={settings}
   pages={pages}
-  title={`Rossoneri Shop — Apparel, Prints & Curated Football Gear | ${settings.siteName}`}
-  description="Shop original Milan supporter streetwear via Printify and Printful with PayPal checkout, Redbubble architectural art prints, and vetted affiliate football gear."
+  title={`Shop Launching Soon — Original Football Goods Preview | ${LEGAL_CONFIG.brandName}`}
+  description="Preview upcoming original football workbooks, geometric tactical posters, and minimalist Red & Black Report merchandise. Launching soon with transparent disclosures."
   canonicalPath="/shop"
   schemas={schemas}
 >
@@ -43,133 +35,118 @@ const schemas = [
         <span aria-current="page">Shop</span>
       </nav>
 
-      <span class="eyebrow">Curated Commerce</span>
-      <h1>Rossoneri Store &amp; Partner Picks</h1>
+      <span class="eyebrow">Shop Launching Soon</span>
+      <h1>Original Football Goods Preview</h1>
       <p class="page-banner__lead">
-        Direct small-batch essentials and Printify / Printful made-to-order apparel with secure
-        PayPal checkout, alongside our Redbubble studio art prints and tested affiliate football gear.
+        Our independent shop is currently in pre-launch preparation. Below is an unpriced preview of
+        original generic football workbooks, tactical posters, and publication apparel—created with
+        zero third-party club marks, crests, or stadium imagery.
       </p>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      <div class="filter-bar" id="shop-type-filters" role="group" aria-label="Filter shop by fulfillment platform">
-        <button type="button" class="filter-chip is-active" data-filter-type="all">
-          All Items ({products.length})
-        </button>
-        <button type="button" class="filter-chip" data-filter-type="paypal">
-          PayPal Checkout
-        </button>
-        <button type="button" class="filter-chip" data-filter-type="printify">
-          Printify POD
-        </button>
-        <button type="button" class="filter-chip" data-filter-type="printful">
-          Printful POD
-        </button>
-        <button type="button" class="filter-chip" data-filter-type="direct">
-          Direct Stock
-        </button>
-        <button type="button" class="filter-chip" data-filter-type="redbubble">
-          Redbubble Prints
-        </button>
-        <button type="button" class="filter-chip" data-filter-type="affiliate">
-          Affiliate Picks
-        </button>
-      </div>
+      <AffiliateNotice context="shop" />
 
-      {categories.length > 1 && (
-        <div class="filter-bar" id="shop-cat-filters" role="group" aria-label="Filter shop by category" style="margin-top: -1rem;">
-          <button type="button" class="filter-chip is-active" data-filter-cat="all">
-            All Categories
-          </button>
-          {categories.map((cat) => (
-            <button type="button" class="filter-chip" data-filter-cat={cat}>
-              {cat}
-            </button>
-          ))}
-        </div>
-      )}
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.75rem;">
+        {SHOP_PREVIEW_ITEMS.map((item) => (
+          <article
+            style="background: #ffffff; border: 1px solid rgba(17,17,20,0.12); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;"
+          >
+            <!-- Clean abstract inline SVG product concept preview -->
+            <div style="background: #111114; padding: 1.5rem; border-bottom: 3px solid #B11226;">
+              <svg
+                viewBox="0 0 320 180"
+                width="100%"
+                role="img"
+                aria-label={`Abstract geometric preview diagram for ${item.title}`}
+                style="display: block; width: 100%; height: auto;"
+              >
+                <rect width="320" height="180" fill="#18181d" rx="4" />
+                {item.diagramType === 'pdf' && (
+                  <g>
+                    <rect x="92" y="20" width="136" height="140" rx="3" fill="#F6F4F0" />
+                    <rect x="92" y="20" width="136" height="18" rx="3" fill="#B11226" />
+                    <line x1="108" y1="58" x2="212" y2="58" stroke="#111114" stroke-width="2" />
+                    <line x1="108" y1="78" x2="212" y2="78" stroke="#5E6068" stroke-width="1.5" />
+                    <line x1="108" y1="98" x2="212" y2="98" stroke="#5E6068" stroke-width="1.5" />
+                    <line x1="108" y1="118" x2="212" y2="118" stroke="#5E6068" stroke-width="1.5" />
+                    <line x1="108" y1="138" x2="180" y2="138" stroke="#B11226" stroke-width="2" />
+                  </g>
+                )}
+                {item.diagramType === 'poster' && (
+                  <g stroke="#F6F4F0" stroke-opacity="0.4" fill="none">
+                    <rect x="76" y="18" width="168" height="144" rx="2" fill="#111114" stroke-opacity="0.7" />
+                    <line x1="76" y1="90" x2="244" y2="90" />
+                    <circle cx="160" cy="90" r="22" />
+                    <circle cx="160" cy="48" r="5" fill="#B11226" stroke="none" />
+                    <circle cx="120" cy="116" r="5" fill="#B11226" stroke="none" />
+                    <circle cx="200" cy="116" r="5" fill="#B11226" stroke="none" />
+                    <circle cx="160" cy="136" r="5" fill="#F6F4F0" stroke="none" />
+                  </g>
+                )}
+                {item.diagramType === 'tee' && (
+                  <g>
+                    <path
+                      d="M118 32 L140 24 Q160 36 180 24 L202 32 L226 60 L204 76 L194 64 L194 156 L126 156 L126 64 L116 76 L94 60 Z"
+                      fill="#111114"
+                      stroke="#F6F4F0"
+                      stroke-opacity="0.35"
+                      stroke-width="1.5"
+                    />
+                    <rect x="148" y="68" width="10" height="24" fill="#B11226" />
+                    <rect x="162" y="68" width="10" height="24" fill="#F6F4F0" />
+                  </g>
+                )}
+                {item.diagramType === 'notebook' && (
+                  <g>
+                    <rect x="96" y="22" width="128" height="136" rx="4" fill="#F6F4F0" />
+                    <rect x="96" y="22" width="18" height="136" rx="2" fill="#B11226" />
+                    <rect x="126" y="42" width="84" height="54" fill="none" stroke="#111114" stroke-width="1.5" />
+                    <circle cx="168" cy="69" r="10" fill="none" stroke="#111114" stroke-width="1.5" />
+                    <line x1="126" y1="114" x2="210" y2="114" stroke="#5E6068" stroke-width="1.5" />
+                    <line x1="126" y1="132" x2="196" y2="132" stroke="#5E6068" stroke-width="1.5" />
+                  </g>
+                )}
+              </svg>
+            </div>
 
-      <div class="product-grid" id="shop-product-grid">
-        {products.map((product) => (
-          <ProductCard product={product} />
+            <div style="padding: 1.35rem; display: flex; flex-direction: column; flex: 1; gap: 0.55rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+                <span class="tag tag--crimson">{item.category}</span>
+                <span class="tag">Launching Soon</span>
+              </div>
+
+              <h2 style="font-size: 1.32rem; margin-top: 0.25rem;">{item.title}</h2>
+              <p style="margin: 0; font-size: 0.92rem; color: var(--text-secondary); flex: 1;">
+                {item.summary}
+              </p>
+
+              <div style="margin-top: 0.75rem; padding-top: 0.85rem; border-top: 1px solid var(--border-subtle); font-size: 0.8rem; color: var(--text-muted);">
+                <div><strong>Format:</strong> {item.format}</div>
+                <div style="margin-top: 0.25rem;">{item.fulfillmentNote}</div>
+              </div>
+            </div>
+          </article>
         ))}
       </div>
 
-      <p id="shop-empty-state" style="display: none; text-align: center; padding: 3rem; color: var(--text-muted);">
-        No products match the selected filter combination.
-      </p>
-
-      <div class="disclosure-note" style="margin-top: 2.5rem;">
-        <strong>FTC &amp; Reader Disclosure:</strong> {settings.affiliateDisclosureBanner}{' '}
-        <a href="/affiliate-disclosure" style="color: var(--crimson); text-decoration: underline;">
-          Learn more
+      <div
+        style="margin-top: 2.5rem; padding: 1.25rem 1.4rem; background: #F6F4F0; border: 1px solid rgba(17,17,20,0.12); border-radius: 8px; font-size: 0.9rem; color: var(--text-secondary);"
+      >
+        <strong>Checkout &amp; Fulfillment Policy:</strong> No payment is collected on this preview page.
+        When individual digital downloads or print-on-demand items launch, checkout and payment processing
+        will be handled by external merchants as described in our{' '}
+        <a href="/refunds-shipping/" style="color: #B11226; text-decoration: underline;">
+          Refunds &amp; Shipping Policy
+        </a>{' '}
+        and{' '}
+        <a href="/privacy-policy/" style="color: #B11226; text-decoration: underline;">
+          Privacy Policy
         </a>
         .
       </div>
     </div>
   </section>
 </BaseLayout>
-
-<script>
-  const typeBtns = document.querySelectorAll<HTMLButtonElement>('[data-filter-type]');
-  const catBtns = document.querySelectorAll<HTMLButtonElement>('[data-filter-cat]');
-  const cards = document.querySelectorAll<HTMLElement>('#shop-product-grid .product-card');
-  const emptyState = document.getElementById('shop-empty-state');
-
-  let activeType = 'all';
-  let activeCat = 'all';
-
-  const params = new URLSearchParams(window.location.search);
-  const initialType = params.get('type');
-  if (initialType) {
-    activeType = initialType.toLowerCase();
-    typeBtns.forEach((b) =>
-      b.classList.toggle('is-active', b.dataset.filterType === activeType)
-    );
-  }
-
-  function applyFilters() {
-    let visible = 0;
-    cards.forEach((card) => {
-      const pType = card.dataset.productType || '';
-      const pCat = card.dataset.category || '';
-
-      const matchesType =
-        activeType === 'all'
-          ? true
-          : activeType === 'paypal'
-            ? pType === 'direct' || pType === 'printify' || pType === 'printful'
-            : pType === activeType;
-
-      const matchesCat = activeCat === 'all' || pCat === activeCat;
-
-      const show = matchesType && matchesCat;
-      card.style.display = show ? '' : 'none';
-      if (show) visible += 1;
-    });
-
-    if (emptyState) {
-      emptyState.style.display = visible === 0 ? 'block' : 'none';
-    }
-  }
-
-  typeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeType = btn.dataset.filterType || 'all';
-      typeBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-      applyFilters();
-    });
-  });
-
-  catBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeCat = btn.dataset.filterCat || 'all';
-      catBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-      applyFilters();
-    });
-  });
-
-  applyFilters();
-</script>

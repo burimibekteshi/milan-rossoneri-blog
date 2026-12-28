@@ -6,7 +6,24 @@ import { buildBreadcrumbSchema } from '../lib/seo';
 
 export async function getStaticPaths() {
   const { pages } = await loadSiteData();
-  const reserved = new Set(['blog', 'shop', 'admin', 'search', '404', 'stats', 'matches', 'opponents']);
+  const reserved = new Set([
+    'blog',
+    'shop',
+    'admin',
+    'search',
+    '404',
+    'stats',
+    'matches',
+    'opponents',
+    'disclaimer',
+    'affiliate-disclosure',
+    'privacy-policy',
+    'terms',
+    'refunds-shipping',
+    'copyright-dmca',
+    'about',
+    'contact',
+  ]);
   return pages
     .filter((p) => !reserved.has(p.slug))
     .map((page) => ({

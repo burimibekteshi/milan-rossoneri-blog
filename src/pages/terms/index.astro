@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
+import { loadSiteData } from '../../lib/content-loader';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Terms of Use', path: '/terms' },
+    ],
+    LEGAL_CONFIG.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`Terms of Use | ${LEGAL_CONFIG.brandName}`}
+  description="Terms of use, acceptable use, intellectual property ownership, external links disclaimer, and governing law for Red & Black Report."
+  canonicalPath="/terms"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Terms of Use</span>
+      </nav>
+      <span class="eyebrow">Terms &amp; Conditions</span>
+      <h1>Terms of Use</h1>
+      <p class="page-banner__lead">
+        Last updated: {LEGAL_CONFIG.lastUpdated} &bull; Domain: <code>{LEGAL_CONFIG.legalDomainDisplay}</code>
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container container--narrow prose">
+      <h2>1. Acceptance of Terms</h2>
+      <p>
+        By accessing <strong>{LEGAL_CONFIG.brandName}</strong> (<code>{LEGAL_CONFIG.legalDomainDisplay}</code>),
+        operated by <code>{LEGAL_CONFIG.operatorName}</code>, you agree to these Terms of Use. If you
+        do not agree, please discontinue use of the site.
+      </p>
+
+      <h2>2. Intellectual Property in Original Content</h2>
+      <p>
+        {LEGAL_CONFIG.copyrightNotice} Unless otherwise noted under an open-data license (see our{' '}
+        <a href="/copyright-dmca/">Copyright &amp; DMCA page</a>), our original site source code,
+        editorial prose, layout templates, and custom inline SVG diagrams may not be bulk-republished
+        or commercially resold without prior written permission.
+      </p>
+
+      <h2>3. Acceptable Use</h2>
+      <p>You agree not to:</p>
+      <ul>
+        <li>Perform abusive automated scraping, denial-of-service probing, or unauthorized load testing against this site.</li>
+        <li>Misrepresent {LEGAL_CONFIG.brandName} or its content as an official club, league, or sponsor publication.</li>
+        <li>Attempt unauthorized access to administrative endpoints or underlying infrastructure.</li>
+      </ul>
+
+      <h2>4. External Links &amp; Third-Party Sites</h2>
+      <p>
+        This website links to open-data repositories and, where disclosed, third-party retailers or
+        merchants. We do not control external websites and are not responsible for their content,
+        pricing, availability, or privacy practices.
+      </p>
+
+      <h2>5. Limitation of Liability</h2>
+      <p>
+        To the fullest extent permitted by applicable law, <code>{LEGAL_CONFIG.operatorName}</code>{' '}
+        provides this site &ldquo;as is&rdquo; and disclaims liability for indirect, incidental, or
+        consequential damages arising from reliance on match statistics, charts, or third-party links.
+      </p>
+
+      <h2>6. Governing Law</h2>
+      <p>
+        These Terms are governed by the laws of <code>{LEGAL_CONFIG.jurisdiction}</code>, without
+        prejudice to any mandatory consumer protection rights applicable in your country of residence.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,37 +1,43 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostCard from '../../components/PostCard.astro';
+import { LEGAL_CONFIG } from '../../config/legal';
 import { loadSiteData, slugifyTerm } from '../../lib/content-loader';
 import { buildBreadcrumbSchema, buildItemListSchema } from '../../lib/seo';
 
 const { settings, posts, pages } = await loadSiteData();
 const categories = Array.from(new Set(posts.map((p) => p.category)));
 
-const schemas = [
+const schemas: Record<string, unknown>[] = [
   buildBreadcrumbSchema(
     [
       { name: 'Home', path: '/' },
       { name: 'Blog', path: '/blog' },
     ],
-    settings.siteUrl
-  ),
-  buildItemListSchema(
-    `${settings.siteName} Articles`,
-    posts.map((p) => ({
-      name: p.title,
-      path: `/blog/${p.slug}`,
-      image: p.coverImage.dataUrl,
-    })),
-    settings.siteUrl
+    LEGAL_CONFIG.siteUrl
   ),
 ];
+
+if (posts.length > 0) {
+  schemas.push(
+    buildItemListSchema(
+      `${LEGAL_CONFIG.brandName} Articles`,
+      posts.map((p) => ({
+        name: p.title,
+        path: `/blog/${p.slug}`,
+        image: p.coverImage?.dataUrl,
+      })),
+      LEGAL_CONFIG.siteUrl
+    )
+  );
+}
 ---
 
 <BaseLayout
   settings={settings}
   pages={pages}
-  title={`Rossoneri Football Blog & Tactical Journal | ${settings.siteName}`}
-  description="Read independent AC Milan tactical analysis, 1990s kit heritage archives, San Siro matchday travel guides, and football gear reviews."
+  title={`Editorial Journal — AC Milan Tactics & Analysis | ${LEGAL_CONFIG.brandName}`}
+  description="Independent AC Milan tactical essays, statistical deep dives, and historical analysis published on Red & Black Report."
   canonicalPath="/blog"
   schemas={schemas}
 >
@@ -43,34 +49,56 @@ const schemas = [
         <span aria-current="page">Blog</span>
       </nav>
 
-      <span class="eyebrow">The Editorial Archive</span>
-      <h1>Rossoneri Journal &amp; Tactical Essays</h1>
+      <span class="eyebrow">Editorial Journal</span>
+      <h1>Tactical Essays &amp; Analysis</h1>
       <p class="page-banner__lead">
-        Evergreen AC Milan tactical breakdowns, San Siro matchday guides, vintage kit heritage,
-        and independent football equipment buying guides.
+        Human-written AC Milan tactical analysis and historical features, published alongside our
+        deterministic match reports and statistics hub.
       </p>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      <div class="filter-bar" aria-label="Filter articles by category">
-        <a href="/blog" class="filter-chip is-active">All Articles ({posts.length})</a>
-        {categories.map((cat) => {
-          const count = posts.filter((p) => p.category === cat).length;
-          return (
-            <a href={`/blog/category/${slugifyTerm(cat)}`} class="filter-chip">
-              {cat} ({count})
-            </a>
-          );
-        })}
-      </div>
+      {posts.length > 0 ? (
+        <>
+          <div class="filter-bar" aria-label="Filter articles by category">
+            <a href="/blog/" class="filter-chip is-active">All Articles ({posts.length})</a>
+            {categories.map((cat) => {
+              const count = posts.filter((p) => p.category === cat).length;
+              return (
+                <a href={`/blog/category/${slugifyTerm(cat)}/`} class="filter-chip">
+                  {cat} ({count})
+                </a>
+              );
+            })}
+          </div>
 
-      <div class="post-grid">
-        {posts.map((post) => (
-          <PostCard post={post} />
-        ))}
-      </div>
+          <div class="post-grid">
+            {posts.map((post) => (
+              <PostCard post={post} />
+            ))}
+          </div>
+        </>
+      ) : (
+        <div
+          style="max-width: 720px; background: #ffffff; border: 1px solid rgba(17,17,20,0.12); border-radius: 10px; padding: 2rem;"
+        >
+          <span class="eyebrow">Editorial Desk</span>
+          <h2 style="font-size: 1.75rem; margin: 0.45rem 0 0.75rem;">
+            First Long-Form Essays Coming Soon
+          </h2>
+          <p style="color: var(--text-secondary); margin: 0 0 1.25rem;">
+            We do not publish AI filler essays, fabricated quotes, or unverified transfer rumors.
+            While our first human-written tactical pieces are in preparation, explore our verified
+            algorithmic match reports and season-by-season AC Milan statistics.
+          </p>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+            <a href="/stats/" class="btn btn--primary btn--sm">Open AC Milan Stats Hub</a>
+            <a href="/matches/" class="btn btn--outline btn--sm">Browse Match Reports</a>
+          </div>
+        </div>
+      )}
     </div>
   </section>
 </BaseLayout>

@@ -1,0 +1,30 @@
+---
+import { LEGAL_CONFIG } from '../../config/legal';
+
+interface Props {
+  context?: 'shop' | 'article';
+}
+
+const { context = 'shop' } = Astro.props;
+---
+
+{LEGAL_CONFIG.affiliateEnabled && (
+  <aside
+    class="disclosure-note"
+    role="note"
+    aria-label="Affiliate and commercial link disclosure"
+    style="margin-block: 0 1.5rem; padding: 0.95rem 1.15rem; border-left: 3px solid #B11226; background: #F6F4F0; border-top: 1px solid rgba(17,17,19,0.1); border-right: 1px solid rgba(17,17,19,0.1); border-bottom: 1px solid rgba(17,17,19,0.1); border-radius: 0 6px 6px 0; font-size: 0.88rem; color: #111114;"
+  >
+    <strong>Disclosure:</strong>{' '}
+    {context === 'shop'
+      ? 'Some outbound links on this page may be affiliate links or links to independent third-party merchants. If you click an affiliate link and make a qualifying purchase, Red & Black Report may earn a commission at no additional cost to you. Original designs previewed here are independent football goods and are not official club merchandise.'
+      : 'This article may contain outbound affiliate links. If you purchase through a marked affiliate link, Red & Black Report may earn a commission at no extra cost to you. Commercial links never influence our deterministic match statistics or editorial opinions.'}{' '}
+    <a
+      href="/affiliate-disclosure/"
+      style="color: #B11226; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;"
+    >
+      Read our Affiliate Disclosure
+    </a>
+    .
+  </aside>
+)}

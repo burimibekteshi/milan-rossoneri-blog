@@ -1,5 +1,6 @@
 ---
 import type { SiteSettings } from '../types/content';
+import { LEGAL_CONFIG } from '../config/legal';
 import { resolveSocialImageUrl } from '../lib/base64-media';
 import { absoluteUrl, buildBaseGraph } from '../lib/seo';
 
@@ -29,8 +30,8 @@ const {
   canonicalPath,
   canonicalUrl,
   ogType = 'website',
-  image = '/media/san-siro-twilight-milan.jpg',
-  imageAlt = settings.siteName,
+  image,
+  imageAlt = LEGAL_CONFIG.brandName,
   noIndex = false,
   publishedTime,
   modifiedTime,
@@ -41,12 +42,16 @@ const {
   schemas = [],
 } = Astro.props;
 
+const activeSiteUrl = LEGAL_CONFIG.siteUrl;
 const finalCanonical = canonicalUrl
   ? canonicalUrl
-  : absoluteUrl(canonicalPath || Astro.url.pathname, settings.siteUrl);
+  : absoluteUrl(canonicalPath || Astro.url.pathname, activeSiteUrl);
 
-const ogImage = resolveSocialImageUrl(image, settings.siteUrl);
-const robotsContent = noIndex
+const ogImage = image ? resolveSocialImageUrl(image, activeSiteUrl) : null;
+
+// Enforce noindex, nofollow whenever SITE_PUBLIC_LAUNCH !== "true" or host is *.pages.dev
+const effectiveNoIndex = noIndex || LEGAL_CONFIG.isStagingNoIndex;
+const robotsContent = effectiveNoIndex
   ? 'noindex, nofollow'
   : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
@@ -64,7 +69,7 @@ const jsonLdGraph = {
 <link rel="canonical" href={finalCanonical} />
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="alternate" type="application/rss+xml" title={`${settings.siteName} RSS Feed`} href="/rss.xml" />
+<link rel="alternate" type="application/rss+xml" title={`${LEGAL_CONFIG.brandName} RSS Feed`} href="/rss.xml" />
 <meta name="theme-color" content="#111114" />
 
 <!-- Typography preconnect for crisp editorial rendering -->
@@ -76,13 +81,13 @@ const jsonLdGraph = {
 />
 
 <!-- Open Graph -->
-<meta property="og:site_name" content={settings.siteName} />
+<meta property="og:site_name" content={LEGAL_CONFIG.brandName} />
 <meta property="og:type" content={ogType === 'product' ? 'product' : ogType} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={finalCanonical} />
-<meta property="og:image" content={ogImage} />
-<meta property="og:image:alt" content={imageAlt} />
+{ogImage && <meta property="og:image" content={ogImage} />}
+{ogImage && <meta property="og:image:alt" content={imageAlt} />}
 <meta property="og:locale" content="en_US" />
 
 {ogType === 'article' && publishedTime && (
@@ -105,11 +110,11 @@ const jsonLdGraph = {
 )}
 
 <!-- Twitter / X Card -->
-<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
-<meta name="twitter:image" content={ogImage} />
-<meta name="twitter:image:alt" content={imageAlt} />
+{ogImage && <meta name="twitter:image" content={ogImage} />}
+{ogImage && <meta name="twitter:image:alt" content={imageAlt} />}
 
 <!-- Structured Data (@graph JSON-LD) -->
 <script type="application/ld+json" set:html={JSON.stringify(jsonLdGraph)} />

@@ -2,8 +2,10 @@
 import '../styles/global.css';
 import type { SiteSettings, StaticPage } from '../types/content';
 import SeoHead from '../components/SeoHead.astro';
+import UnofficialBanner from '../components/legal/UnofficialBanner.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import CookieConsent from '../components/legal/CookieConsent.astro';
 import CartDrawer from '../components/CartDrawer.astro';
 
 interface Props {
@@ -43,6 +45,7 @@ const {
   <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
+    {!hideChrome && <UnofficialBanner />}
     {!hideChrome && (
       <Header settings={settings} pages={pages} currentPath={Astro.url.pathname} />
     )}
@@ -53,5 +56,6 @@ const {
 
     {!hideChrome && <Footer settings={settings} pages={pages} />}
     {!hideChrome && <CartDrawer settings={settings} />}
+    {!hideChrome && <CookieConsent />}
   </body>
 </html>

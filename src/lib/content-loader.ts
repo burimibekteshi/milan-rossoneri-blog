@@ -191,10 +191,10 @@ export function loadSiteData(): Promise<SiteDataBundle> {
           seo: post.seo || {},
           coverImage: resolveBuildTimeImage(
             post.coverImage || {
-              dataUrl: '/media/san-siro-twilight-milan.webp',
+              dataUrl: '/favicon.svg',
               alt: post.title,
-              width: 1344,
-              height: 756,
+              width: 64,
+              height: 64,
             },
             `post-${post.slug}`
           ),
@@ -218,10 +218,10 @@ export function loadSiteData(): Promise<SiteDataBundle> {
                 )
               : [
                   {
-                    dataUrl: '/media/curva-geometry-heavyweight-tee.webp',
+                    dataUrl: '/favicon.svg',
                     alt: product.name,
-                    width: 1152,
-                    height: 864,
+                    width: 64,
+                    height: 64,
                   },
                 ];
 
