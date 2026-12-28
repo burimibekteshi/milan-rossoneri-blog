@@ -7,9 +7,13 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "npm run validate && astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "import:openfootball": "node scripts/import-openfootball.mjs",
+    "import:fc-csv": "node scripts/import-fc-csv.mjs",
+    "add-match": "node scripts/add-match.mjs",
+    "validate": "node scripts/validate-data.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",

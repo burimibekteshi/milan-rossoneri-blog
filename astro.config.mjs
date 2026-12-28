@@ -24,7 +24,13 @@ export default defineConfig({
         if (item.url === `${SITE_URL}/` || item.url === SITE_URL) {
           item.priority = 1.0;
           item.changefreq = 'daily';
-        } else if (item.url.includes('/blog/') || item.url.includes('/shop/')) {
+        } else if (
+          item.url.includes('/blog/') ||
+          item.url.includes('/shop/') ||
+          item.url.includes('/stats') ||
+          item.url.includes('/matches/') ||
+          item.url.includes('/opponents/')
+        ) {
           item.priority = 0.85;
           item.changefreq = 'weekly';
         }

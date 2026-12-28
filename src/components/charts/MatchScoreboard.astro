@@ -1,0 +1,76 @@
+---
+import type { MilanMatch } from '../../types/milan';
+import { getMatchResult } from '../../lib/milanStats';
+
+interface Props {
+  match: MilanMatch;
+}
+
+const { match } = Astro.props;
+const res = getMatchResult(match);
+const isHome = match.venue === 'home';
+const leftTeam = isHome ? 'AC MILAN' : match.opponent.toUpperCase();
+const rightTeam = isHome ? match.opponent.toUpperCase() : 'AC MILAN';
+const leftScore = isHome ? match.milanGoals : match.oppGoals;
+const rightScore = isHome ? match.oppGoals : match.milanGoals;
+const hasHt = typeof match.htMilan === 'number' && typeof match.htOpp === 'number';
+const htDisplay = hasHt
+  ? isHome
+    ? `HT ${match.htMilan}–${match.htOpp}`
+    : `HT ${match.htOpp}–${match.htMilan}`
+  : 'FULL TIME';
+
+const outcomeLabel = res === 'W' ? 'MILAN WIN' : res === 'D' ? 'DRAW' : 'MILAN LOSS';
+---
+
+<svg
+  viewBox="0 0 760 184"
+  width="100%"
+  role="img"
+  aria-labelledby="scoreboard-title scoreboard-desc"
+  style="display: block; width: 100%; height: auto; border-radius: 10px; overflow: hidden;"
+>
+  <title id="scoreboard-title">Scoreboard: {leftTeam} {leftScore}–{rightScore} {rightTeam}</title>
+  <desc id="scoreboard-desc">
+    {match.competition} {match.season} match on {match.date}: AC Milan {match.milanGoals}, {match.opponent} {match.oppGoals} ({match.venue}).
+  </desc>
+
+  <!-- Charcoal editorial board -->
+  <rect width="760" height="184" fill="#111113" />
+  <!-- Top crimson accent bar -->
+  <rect width="760" height="5" fill="#B11226" />
+
+  <!-- Top metadata bar -->
+  <text x="28" y="34" fill="#F6F4F0" fill-opacity="0.72" font-family="var(--font-mono)" font-size="11" font-weight="600">
+    {match.competition.toUpperCase()} {match.round ? `• ${match.round.toUpperCase()}` : ''} • {match.date}
+  </text>
+  <rect x="630" y="18" width="102" height="22" rx="3" fill={res === 'W' ? '#B11226' : '#5E6068'} />
+  <text x="681" y="33" text-anchor="middle" fill="#F6F4F0" font-family="var(--font-mono)" font-size="10" font-weight="700">
+    {outcomeLabel}
+  </text>
+
+  <!-- Left team -->
+  <text x="28" y="102" fill={isHome ? '#F6F4F0' : '#F6F4F0'} font-family="var(--font-serif)" font-size="26" font-weight="600">
+    {leftTeam.slice(0, 18)}
+  </text>
+  <text x="28" y="124" fill="#5E6068" font-family="var(--font-mono)" font-size="10">
+    HOME
+  </text>
+
+  <!-- Center score box -->
+  <rect x="308" y="62" width="144" height="68" rx="6" fill="#F6F4F0" />
+  <text x="380" y="108" text-anchor="middle" fill="#111113" font-family="var(--font-mono)" font-size="38" font-weight="700">
+    {leftScore} – {rightScore}
+  </text>
+  <text x="380" y="154" text-anchor="middle" fill="#F6F4F0" fill-opacity="0.75" font-family="var(--font-mono)" font-size="11">
+    {htDisplay} • {match.season}
+  </text>
+
+  <!-- Right team -->
+  <text x="732" y="102" text-anchor="end" fill="#F6F4F0" font-family="var(--font-serif)" font-size="26" font-weight="600">
+    {rightTeam.slice(0, 18)}
+  </text>
+  <text x="732" y="124" text-anchor="end" fill="#5E6068" font-family="var(--font-mono)" font-size="10">
+    AWAY
+  </text>
+</svg>

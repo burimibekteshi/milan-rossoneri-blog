@@ -1,0 +1,303 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/milan-data.css';
+import FormStreak from '../../components/charts/FormStreak.astro';
+import PpgTrendChart from '../../components/charts/PpgTrendChart.astro';
+import HomeAwaySplit from '../../components/charts/HomeAwaySplit.astro';
+import GoalBucketsChart from '../../components/charts/GoalBucketsChart.astro';
+import DataMethodology from '../../components/DataMethodology.astro';
+import { loadSiteData } from '../../lib/content-loader';
+import { getAllMilanMatches, getAvailableSeasons } from '../../lib/milanData';
+import {
+  computeAggregateStats,
+  computeGoalTimingBuckets,
+  computeHalfSplits,
+  computeHomeAwaySplits,
+  computePpgTrend,
+  computeStreaks,
+  getMatchResult,
+} from '../../lib/milanStats';
+import { generateSeasonBlurb } from '../../lib/matchNarrative';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const allMatches = getAllMilanMatches();
+const seasons = getAvailableSeasons();
+const latestSeason = seasons[0] || '2025-26';
+const latestSeasonMatches = allMatches.filter((m) => m.season === latestSeason);
+const latestMatch = allMatches[0];
+
+const overallStats = computeAggregateStats(allMatches);
+const latestSeasonStats = computeAggregateStats(latestSeasonMatches);
+const latestSeasonStreaks = computeStreaks(latestSeasonMatches);
+const allTimeStreaks = computeStreaks(allMatches);
+const overallSplits = computeHomeAwaySplits(allMatches);
+const latestSplits = computeHomeAwaySplits(latestSeasonMatches);
+const ppgTrend = computePpgTrend(latestSeasonMatches);
+const halfSplits = computeHalfSplits(allMatches);
+const goalTiming = computeGoalTimingBuckets(allMatches);
+
+const seasonSummaryText = generateSeasonBlurb(
+  latestSeason,
+  latestSeasonStats,
+  latestSeasonStreaks,
+  latestSeasonMatches
+);
+
+const seasonRows = seasons.map((season) => {
+  const rows = allMatches.filter((m) => m.season === season);
+  const stats = computeAggregateStats(rows);
+  const streaks = computeStreaks(rows);
+  return { season, stats, streaks };
+});
+
+const activeStreakLabel =
+  latestSeasonStreaks.activeWinning >= 2
+    ? `${latestSeasonStreaks.activeWinning} Wins`
+    : latestSeasonStreaks.activeUnbeaten >= 2
+      ? `${latestSeasonStreaks.activeUnbeaten} Unbeaten`
+      : latestSeasonStreaks.activeLosing >= 2
+        ? `${latestSeasonStreaks.activeLosing} Losses`
+        : latestMatch
+          ? `Last: ${getMatchResult(latestMatch)}`
+          : 'N/A';
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'AC Milan Stats', path: '/stats' },
+    ],
+    settings.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title="AC Milan Stats Dashboard — PPG, Splits & Season Trends | Red & Black Report"
+  description="Deterministic AC Milan statistics hub: season-by-season PPG trends, home vs. away splits, active streaks, halftime goal splits, and verified Serie A match history."
+  canonicalPath="/stats"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Stats</span>
+      </nav>
+
+      <span class="eyebrow">AC Milan Algorithmic Analytics</span>
+      <h1>AC Milan Performance Dashboard</h1>
+      <p class="page-banner__lead">
+        {seasonSummaryText}
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <!-- Latest Match Highlight -->
+      {latestMatch && (
+        <div
+          style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 1.4rem; background: #111113; color: #F6F4F0; border-radius: 8px; margin-bottom: 2rem; border-left: 4px solid #B11226;"
+        >
+          <div>
+            <span style="font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #B11226;">
+              Latest Recorded Match &bull; {latestMatch.season} &bull; {latestMatch.date}
+            </span>
+            <div style="font-family: var(--font-serif); font-size: 1.45rem; margin-top: 0.2rem;">
+              AC Milan {latestMatch.milanGoals}–{latestMatch.oppGoals} {latestMatch.opponent}
+              <span style="font-family: var(--font-mono); font-size: 0.8rem; color: #b8b6be; margin-left: 0.45rem;">
+                ({latestMatch.venue.toUpperCase()})
+              </span>
+            </div>
+          </div>
+          <a href={`/matches/${latestMatch.slug}`} class="btn btn--primary btn--sm">
+            Open Match Report &rarr;
+          </a>
+        </div>
+      )}
+
+      <!-- Latest Season KPI Row -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-card__label">{latestSeason} Record</span>
+          <div class="kpi-card__value">
+            {latestSeasonStats.wins}W–{latestSeasonStats.draws}D–{latestSeasonStats.losses}L
+          </div>
+          <div class="kpi-card__sub">{latestSeasonStats.played} matches &bull; {latestSeasonStats.winPct}% win rate</div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-card__label">{latestSeason} PPG &amp; Pace</span>
+          <div class="kpi-card__value">{latestSeasonStats.ppg.toFixed(2)}</div>
+          <div class="kpi-card__sub">
+            {latestSeasonStats.points} pts &bull; {latestSeasonStats.projected38Points}-pt / 38M pace
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-card__label">Active Form / Streak</span>
+          <div class="kpi-card__value">{activeStreakLabel}</div>
+          <div class="kpi-card__sub">
+            Best {latestSeason} unbeaten: {latestSeasonStreaks.longestUnbeaten}M
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-card__label">Goals &amp; Clean Sheets</span>
+          <div class="kpi-card__value">
+            {latestSeasonStats.goalsFor}:{latestSeasonStats.goalsAgainst}
+          </div>
+          <div class="kpi-card__sub">
+            GD {latestSeasonStats.goalDiff >= 0 ? `+${latestSeasonStats.goalDiff}` : latestSeasonStats.goalDiff} &bull; {latestSeasonStats.cleanSheetPct}% CS
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-card__label">Archive Total</span>
+          <div class="kpi-card__value">{overallStats.played}</div>
+          <div class="kpi-card__sub">
+            {seasons.length} seasons &bull; {overallStats.ppg.toFixed(2)} overall PPG
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent 10-Match Form Strip -->
+      <div class="chart-panel" style="margin-bottom: 1.75rem;">
+        <h2>Recent 10-Match Form</h2>
+        <p class="chart-panel__sub">
+          Chronological W/D/L strip across AC Milan’s last 10 recorded matches.
+          Longest archive unbeaten run: <strong>{allTimeStreaks.longestUnbeaten}</strong> matches;
+          longest scoring streak: <strong>{allTimeStreaks.longestScoring}</strong> matches.
+        </p>
+        <FormStreak matches={allMatches} />
+      </div>
+
+      <!-- PPG Trend & Home/Away Split -->
+      <div class="chart-grid">
+        <div class="chart-panel">
+          <h2>{latestSeason} Cumulative PPG Trend</h2>
+          <p class="chart-panel__sub">
+            Match-by-match points per game progression across {latestSeasonMatches.length} fixtures.
+          </p>
+          <PpgTrendChart points={ppgTrend} season={latestSeason} />
+        </div>
+
+        <div class="chart-panel">
+          <h2>Home vs. Away Split ({latestSeason})</h2>
+          <p class="chart-panel__sub">
+            Real-venue breakdown: {latestSplits.home.wins}W–{latestSplits.home.draws}D–{latestSplits.home.losses}L at home
+            vs. {latestSplits.away.wins}W–{latestSplits.away.draws}D–{latestSplits.away.losses}L away.
+          </p>
+          <HomeAwaySplit home={latestSplits.home} away={latestSplits.away} label={`${latestSeason} Home vs. Away Split`} />
+        </div>
+      </div>
+
+      <!-- Half-Time Splits & Optional 15-Minute Goal Buckets -->
+      <div class="chart-grid">
+        <div class="chart-panel">
+          <h2>First-Half vs. Second-Half Goals</h2>
+          <p class="chart-panel__sub">
+            Computed strictly from the {halfSplits.matchesWithHt} matches with verified halftime scores.
+          </p>
+          <div class="kpi-grid" style="margin-bottom: 0;">
+            <div class="kpi-card" style="background: #F6F4F0;">
+              <span class="kpi-card__label">1st Half (0–45')</span>
+              <div class="kpi-card__value">{halfSplits.firstHalfFor} – {halfSplits.firstHalfAgainst}</div>
+              <div class="kpi-card__sub">
+                GD {halfSplits.firstHalfFor - halfSplits.firstHalfAgainst >= 0 ? '+' : ''}{halfSplits.firstHalfFor - halfSplits.firstHalfAgainst}
+              </div>
+            </div>
+            <div class="kpi-card" style="background: #F6F4F0;">
+              <span class="kpi-card__label">2nd Half (46–90+')</span>
+              <div class="kpi-card__value">{halfSplits.secondHalfFor} – {halfSplits.secondHalfAgainst}</div>
+              <div class="kpi-card__sub">
+                GD {halfSplits.secondHalfFor - halfSplits.secondHalfAgainst >= 0 ? '+' : ''}{halfSplits.secondHalfFor - halfSplits.secondHalfAgainst}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <h2>All-Seasons Home vs. Away ({overallStats.played}M)</h2>
+          <p class="chart-panel__sub">
+            Multi-season real-venue split across {seasons.length} Serie A campaigns.
+          </p>
+          <HomeAwaySplit home={overallSplits.home} away={overallSplits.away} label="All-Seasons Home vs. Away Split" />
+        </div>
+      </div>
+
+      {goalTiming.matchesWithMinutes > 0 && (
+        <div class="chart-panel" style="margin-bottom: 2.25rem;">
+          <h2>15-Minute Goal Timing Windows</h2>
+          <p class="chart-panel__sub">
+            Goals scored vs. conceded across {goalTiming.matchesWithMinutes} matches with recorded goal minutes.
+          </p>
+          <GoalBucketsChart buckets={goalTiming.buckets} matchesCount={goalTiming.matchesWithMinutes} />
+        </div>
+      )}
+
+      <!-- Season-by-Season Table -->
+      <div style="margin-top: 2.5rem;">
+        <div class="section-header" style="margin-bottom: 1.25rem;">
+          <div>
+            <span class="eyebrow">Historical Ledger</span>
+            <h2>Season-by-Season Breakdown</h2>
+          </div>
+          <a href="/matches" class="section-header__link">Browse all {overallStats.played} matches &rarr;</a>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Season</th>
+                <th class="num">P</th>
+                <th class="num">W</th>
+                <th class="num">D</th>
+                <th class="num">L</th>
+                <th class="num">GF</th>
+                <th class="num">GA</th>
+                <th class="num">GD</th>
+                <th class="num">Pts</th>
+                <th class="num">PPG</th>
+                <th class="num">CS %</th>
+                <th class="num">BTTS %</th>
+                <th class="num">Best Unbeaten</th>
+              </tr>
+            </thead>
+            <tbody>
+              {seasonRows.map(({ season, stats, streaks }) => (
+                <tr>
+                  <td>
+                    <a href={`/matches?season=${season}`} style="font-weight: 700; color: #B11226;">
+                      {season}
+                    </a>
+                  </td>
+                  <td class="num">{stats.played}</td>
+                  <td class="num">{stats.wins}</td>
+                  <td class="num">{stats.draws}</td>
+                  <td class="num">{stats.losses}</td>
+                  <td class="num">{stats.goalsFor}</td>
+                  <td class="num">{stats.goalsAgainst}</td>
+                  <td class="num">{stats.goalDiff >= 0 ? `+${stats.goalDiff}` : stats.goalDiff}</td>
+                  <td class="num"><strong>{stats.points}</strong></td>
+                  <td class="num">{stats.ppg.toFixed(2)}</td>
+                  <td class="num">{stats.cleanSheetPct}%</td>
+                  <td class="num">{stats.bttsPct}%</td>
+                  <td class="num">{streaks.longestUnbeaten}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <DataMethodology />
+    </div>
+  </section>
+</BaseLayout>

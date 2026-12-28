@@ -1,0 +1,220 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/milan-data.css';
+import DataMethodology from '../../components/DataMethodology.astro';
+import { loadSiteData } from '../../lib/content-loader';
+import {
+  getAllMilanMatches,
+  getAvailableCompetitions,
+  getAvailableSeasons,
+} from '../../lib/milanData';
+import { getMatchResult } from '../../lib/milanStats';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+const { settings, pages } = await loadSiteData();
+const matches = getAllMilanMatches();
+const seasons = getAvailableSeasons();
+const competitions = getAvailableCompetitions();
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Matches', path: '/matches' },
+    ],
+    settings.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title="AC Milan Match Archive & Algorithmic Reports | Red & Black Report"
+  description="Filterable archive of verified AC Milan matches across Serie A and cup competitions, with algorithmic match reports, scoreboards, and head-to-head context."
+  canonicalPath="/matches"
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <span aria-current="page">Matches</span>
+      </nav>
+
+      <span class="eyebrow">AC Milan Match Ledger</span>
+      <h1>AC Milan Match Archive</h1>
+      <p class="page-banner__lead">
+        Filter {matches.length} verified AC Milan fixtures by season, competition, venue, or outcome.
+        Every match opens a dedicated algorithmic report with scoreboard and head-to-head context.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <!-- Lightweight Vanilla JS Filter Controls -->
+      <div class="filter-controls" role="region" aria-label="Filter AC Milan matches">
+        <div class="form-field">
+          <label for="filter-season">Season</label>
+          <select id="filter-season" class="select">
+            <option value="all">All Seasons ({seasons.length})</option>
+            {seasons.map((s) => (
+              <option value={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="filter-comp">Competition</label>
+          <select id="filter-comp" class="select">
+            <option value="all">All Competitions</option>
+            {competitions.map((c) => (
+              <option value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="filter-venue">Venue</label>
+          <select id="filter-venue" class="select">
+            <option value="all">All Venues</option>
+            <option value="home">Home</option>
+            <option value="away">Away</option>
+            <option value="neutral">Neutral</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="filter-result">Outcome</label>
+          <select id="filter-result" class="select">
+            <option value="all">All Results</option>
+            <option value="W">Wins (W)</option>
+            <option value="D">Draws (D)</option>
+            <option value="L">Losses (L)</option>
+          </select>
+        </div>
+      </div>
+
+      <p
+        id="matches-count-label"
+        style="font-family: var(--font-mono); font-size: 0.78rem; color: #5E6068; margin: 0 0 1rem;"
+      >
+        Showing {matches.length} of {matches.length} AC Milan matches
+      </p>
+
+      <div class="data-table-wrap">
+        <table class="data-table" id="matches-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Season</th>
+              <th>Competition</th>
+              <th>Venue</th>
+              <th>Opponent</th>
+              <th class="num">Score (FT)</th>
+              <th class="num">HT</th>
+              <th>Res</th>
+              <th>Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            {matches.map((m) => {
+              const res = getMatchResult(m);
+              const htStr =
+                typeof m.htMilan === 'number' && typeof m.htOpp === 'number'
+                  ? `${m.htMilan}–${m.htOpp}`
+                  : '—';
+              return (
+                <tr
+                  data-season={m.season}
+                  data-comp={m.competition}
+                  data-venue={m.venue}
+                  data-result={res}
+                >
+                  <td style="font-family: var(--font-mono); font-size: 0.82rem; white-space: nowrap;">
+                    {m.date}
+                  </td>
+                  <td style="font-family: var(--font-mono); font-size: 0.8rem;">{m.season}</td>
+                  <td>
+                    {m.competition}
+                    {m.round && (
+                      <span style="display: block; font-size: 0.76rem; color: #5E6068;">
+                        {m.round}
+                      </span>
+                    )}
+                  </td>
+                  <td style="font-family: var(--font-mono); font-size: 0.76rem; text-transform: uppercase; color: #5E6068;">
+                    {m.venue}
+                  </td>
+                  <td>
+                    <strong>{m.opponent}</strong>
+                  </td>
+                  <td class="num">
+                    <strong>{m.milanGoals}–{m.oppGoals}</strong>
+                  </td>
+                  <td class="num" style="color: #5E6068;">{htStr}</td>
+                  <td>
+                    <span class={`res-pill res-pill--${res}`}>{res}</span>
+                  </td>
+                  <td>
+                    <a
+                      href={`/matches/${m.slug}`}
+                      style="font-weight: 600; color: #B11226; white-space: nowrap;"
+                    >
+                      Report &rarr;
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <DataMethodology />
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const seasonEl = document.getElementById('filter-season') as HTMLSelectElement | null;
+  const compEl = document.getElementById('filter-comp') as HTMLSelectElement | null;
+  const venueEl = document.getElementById('filter-venue') as HTMLSelectElement | null;
+  const resultEl = document.getElementById('filter-result') as HTMLSelectElement | null;
+  const countEl = document.getElementById('matches-count-label');
+  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('#matches-table tbody tr'));
+
+  const params = new URLSearchParams(window.location.search);
+  if (seasonEl && params.get('season')) seasonEl.value = params.get('season') || 'all';
+  if (venueEl && params.get('venue')) venueEl.value = params.get('venue') || 'all';
+  if (resultEl && params.get('result')) resultEl.value = params.get('result') || 'all';
+
+  function applyMatchFilters() {
+    const s = seasonEl?.value || 'all';
+    const c = compEl?.value || 'all';
+    const v = venueEl?.value || 'all';
+    const r = resultEl?.value || 'all';
+    let shown = 0;
+
+    for (const tr of rows) {
+      const ok =
+        (s === 'all' || tr.dataset.season === s) &&
+        (c === 'all' || tr.dataset.comp === c) &&
+        (v === 'all' || tr.dataset.venue === v) &&
+        (r === 'all' || tr.dataset.result === r);
+      tr.style.display = ok ? '' : 'none';
+      if (ok) shown += 1;
+    }
+
+    if (countEl) {
+      countEl.textContent = `Showing ${shown} of ${rows.length} AC Milan matches`;
+    }
+  }
+
+  [seasonEl, compEl, venueEl, resultEl].forEach((el) =>
+    el?.addEventListener('change', applyMatchFilters)
+  );
+  applyMatchFilters();
+</script>

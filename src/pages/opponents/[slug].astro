@@ -1,0 +1,177 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/milan-data.css';
+import HomeAwaySplit from '../../components/charts/HomeAwaySplit.astro';
+import FormStreak from '../../components/charts/FormStreak.astro';
+import DataMethodology from '../../components/DataMethodology.astro';
+import { loadSiteData } from '../../lib/content-loader';
+import { getAllMilanMatches } from '../../lib/milanData';
+import { computeAllOpponentsH2H, getMatchResult } from '../../lib/milanStats';
+import { generateOpponentNarrative } from '../../lib/matchNarrative';
+import { buildBreadcrumbSchema } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const allMatches = getAllMilanMatches();
+  const opponents = computeAllOpponentsH2H(allMatches);
+  // Thin-content SEO safeguard: generate dedicated indexed pages ONLY for opponents with >= 2 meetings
+  return opponents
+    .filter((opp) => opp.overall.played >= 2)
+    .map((opp) => ({
+      params: { slug: opp.opponentSlug },
+      props: { h2h: opp },
+    }));
+}
+
+const { h2h } = Astro.props;
+const { settings, pages } = await loadSiteData();
+const summaryText = generateOpponentNarrative(h2h);
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Opponents', path: '/opponents' },
+      { name: `AC Milan vs ${h2h.opponent}`, path: `/opponents/${h2h.opponentSlug}` },
+    ],
+    settings.siteUrl
+  ),
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`AC Milan vs ${h2h.opponent} Head-to-Head Stats & Results | Red & Black Report`}
+  description={summaryText}
+  canonicalPath={`/opponents/${h2h.opponentSlug}`}
+  schemas={schemas}
+>
+  <section class="page-banner">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <a href="/opponents">Opponents</a>
+        <span>/</span>
+        <span aria-current="page">AC Milan vs {h2h.opponent}</span>
+      </nav>
+
+      <span class="eyebrow">AC Milan Head-to-Head Dossier</span>
+      <h1>AC Milan vs {h2h.opponent}</h1>
+      <p class="page-banner__lead">{summaryText}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-card__label">Record</span>
+          <div class="kpi-card__value">
+            {h2h.overall.wins}W–{h2h.overall.draws}D–{h2h.overall.losses}L
+          </div>
+          <div class="kpi-card__sub">{h2h.overall.played} recorded meetings</div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-card__label">Points Per Game</span>
+          <div class="kpi-card__value">{h2h.overall.ppg.toFixed(2)}</div>
+          <div class="kpi-card__sub">{h2h.overall.winPct}% win rate</div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-card__label">Goals For / Against</span>
+          <div class="kpi-card__value">
+            {h2h.overall.goalsFor}–{h2h.overall.goalsAgainst}
+          </div>
+          <div class="kpi-card__sub">
+            GD {h2h.overall.goalDiff >= 0 ? `+${h2h.overall.goalDiff}` : h2h.overall.goalDiff}
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-card__label">Clean Sheets / BTTS</span>
+          <div class="kpi-card__value">{h2h.overall.cleanSheetPct}%</div>
+          <div class="kpi-card__sub">BTTS in {h2h.overall.bttsPct}% of games</div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-panel">
+          <h2>Recent Form vs {h2h.opponent}</h2>
+          <p class="chart-panel__sub">
+            AC Milan’s latest meetings against {h2h.opponent} from oldest to most recent.
+          </p>
+          <FormStreak matches={h2h.allMatches} title={`AC Milan Form vs ${h2h.opponent}`} />
+        </div>
+
+        <div class="chart-panel">
+          <h2>Home vs. Away vs {h2h.opponent}</h2>
+          <p class="chart-panel__sub">
+            Home: {h2h.home.wins}W–{h2h.home.draws}D–{h2h.home.losses}L &bull;
+            Away: {h2h.away.wins}W–{h2h.away.draws}D–{h2h.away.losses}L.
+          </p>
+          <HomeAwaySplit
+            home={h2h.home}
+            away={h2h.away}
+            label={`AC Milan Home vs Away against ${h2h.opponent}`}
+          />
+        </div>
+      </div>
+
+      <h2 style="font-size: 1.65rem; margin-bottom: 1rem;">
+        All Recorded Meetings ({h2h.allMatches.length})
+      </h2>
+
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Season</th>
+              <th>Competition</th>
+              <th>Venue</th>
+              <th class="num">Score (FT)</th>
+              <th class="num">HT</th>
+              <th>Res</th>
+              <th>Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            {h2h.allMatches.map((m) => {
+              const r = getMatchResult(m);
+              const htStr =
+                typeof m.htMilan === 'number' && typeof m.htOpp === 'number'
+                  ? `${m.htMilan}–${m.htOpp}`
+                  : '—';
+              return (
+                <tr>
+                  <td style="font-family: var(--font-mono); font-size: 0.82rem;">{m.date}</td>
+                  <td style="font-family: var(--font-mono); font-size: 0.8rem;">{m.season}</td>
+                  <td>{m.competition} {m.round ? `(${m.round})` : ''}</td>
+                  <td style="font-family: var(--font-mono); font-size: 0.76rem; text-transform: uppercase; color: #5E6068;">
+                    {m.venue}
+                  </td>
+                  <td class="num"><strong>{m.milanGoals}–{m.oppGoals}</strong></td>
+                  <td class="num" style="color: #5E6068;">{htStr}</td>
+                  <td><span class={`res-pill res-pill--${r}`}>{r}</span></td>
+                  <td>
+                    <a href={`/matches/${m.slug}`} style="font-weight: 600; color: #B11226;">
+                      Match Report &rarr;
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 2rem;">
+        <a href="/opponents" class="btn btn--outline btn--sm">&larr; All Opponents</a>
+      </div>
+
+      <DataMethodology />
+    </div>
+  </section>
+</BaseLayout>

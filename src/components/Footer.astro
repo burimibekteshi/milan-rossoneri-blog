@@ -1,5 +1,6 @@
 ---
 import type { SiteSettings, StaticPage } from '../types/content';
+import { hasFootballChartsCredit } from '../lib/milanData';
 
 interface Props {
   settings: SiteSettings;
@@ -8,6 +9,7 @@ interface Props {
 
 const { settings, pages } = Astro.props;
 const footerPages = pages.filter((p) => p.navPlacement === 'footer');
+const showFcCredit = hasFootballChartsCredit();
 const year = new Date().getFullYear();
 ---
 
@@ -16,10 +18,20 @@ const year = new Date().getFullYear();
     <div class="footer-grid">
       <div>
         <div class="brand" style="margin-bottom: 1rem;">
-          <img src="/favicon.svg" alt="" width="32" height="32" aria-hidden="true" />
+          <svg
+            width="30"
+            height="30"
+            viewBox="0 0 32 32"
+            aria-hidden="true"
+            role="presentation"
+          >
+            <rect width="32" height="32" rx="4" fill="#1b1b20" stroke="rgba(246,244,240,0.22)" />
+            <rect x="6" y="7" width="8" height="18" fill="#B11226" />
+            <rect x="18" y="7" width="8" height="18" fill="#F6F4F0" />
+          </svg>
           <span class="brand__text">
-            <span class="brand__name" style="color: var(--text-inverse);">{settings.siteName}</span>
-            <span class="brand__sub" style="color: var(--text-inverse-muted);">{settings.tagline}</span>
+            <span class="brand__name" style="color: var(--text-inverse);">Red &amp; Black Report</span>
+            <span class="brand__sub" style="color: var(--text-inverse-muted);">Independent AC Milan Fan Hub</span>
           </span>
         </div>
         <p style="color: var(--text-inverse-muted); font-size: 0.9rem; max-width: 38ch; margin: 0 0 1rem;">
@@ -31,13 +43,12 @@ const year = new Date().getFullYear();
       </div>
 
       <div>
-        <h2 class="footer-heading">Editorial</h2>
+        <h2 class="footer-heading">Match Data &amp; Stats</h2>
         <ul class="footer-links">
-          <li><a href="/blog">All Articles</a></li>
-          <li><a href="/blog/category/tactics">Tactics</a></li>
-          <li><a href="/blog/category/heritage">Heritage</a></li>
-          <li><a href="/blog/category/matchday-culture">Matchday Culture</a></li>
-          <li><a href="/blog/category/gear-buying-guides">Gear &amp; Buying Guides</a></li>
+          <li><a href="/stats">AC Milan Stats Hub</a></li>
+          <li><a href="/matches">Match Archive</a></li>
+          <li><a href="/opponents">Opponent Head-to-Head</a></li>
+          <li><a href="/blog">Editorial Blog</a></li>
           <li><a href="/rss.xml">RSS Feed</a></li>
         </ul>
       </div>
@@ -68,8 +79,14 @@ const year = new Date().getFullYear();
     </div>
 
     <div class="footer-bottom">
-      <span>&copy; {year} {settings.siteName}. Independent fan publication — not affiliated with AC Milan S.p.A.</span>
-      <span>Built with Astro &bull; Firebase Free Tier &bull; Cloudflare Pages &bull; PayPal</span>
+      <span>
+        &copy; {year} Red &amp; Black Report. Independent AC Milan fan publication — not affiliated with,
+        endorsed by, or sponsored by AC Milan S.p.A., Lega Serie A, or Puma.
+      </span>
+      <span>
+        OpenFootball (CC0-1.0)
+        {showFcCredit && ' • Data: Football Charts (football-charts.com/dataset) — CC BY 4.0'}
+      </span>
     </div>
   </div>
 </footer>

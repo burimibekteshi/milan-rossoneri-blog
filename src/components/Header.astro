@@ -7,7 +7,7 @@ interface Props {
   currentPath: string;
 }
 
-const { settings, pages, currentPath } = Astro.props;
+const { pages, currentPath } = Astro.props;
 
 const headerCustomPages = pages.filter(
   (p) => p.navPlacement === 'header' && p.slug !== 'about' && p.slug !== 'contact'
@@ -15,6 +15,9 @@ const headerCustomPages = pages.filter(
 
 const navItems = [
   { label: 'Home', href: '/' },
+  { label: 'Stats', href: '/stats' },
+  { label: 'Matches', href: '/matches' },
+  { label: 'Opponents', href: '/opponents' },
   { label: 'Blog', href: '/blog' },
   { label: 'Shop', href: '/shop' },
   { label: 'About', href: '/about' },
@@ -31,18 +34,22 @@ function isCurrent(href: string): boolean {
 <div class="masthead-stripe" aria-hidden="true"></div>
 <header class="site-header">
   <div class="container site-header__inner">
-    <a href="/" class="brand" aria-label={settings.siteName}>
-      <img
-        src="/favicon.svg"
-        alt=""
-        width="34"
-        height="34"
+    <a href="/" class="brand" aria-label="Red & Black Report">
+      <svg
+        width="32"
+        height="32"
+        viewBox="0 0 32 32"
         class="brand__mark"
         aria-hidden="true"
-      />
+        role="presentation"
+      >
+        <rect width="32" height="32" rx="4" fill="#111113" />
+        <rect x="6" y="7" width="8" height="18" fill="#B11226" />
+        <rect x="18" y="7" width="8" height="18" fill="#F6F4F0" />
+      </svg>
       <span class="brand__text">
-        <span class="brand__name">{settings.siteName}</span>
-        <span class="brand__sub">Rossoneri Journal &amp; Studio</span>
+        <span class="brand__name">Red &amp; Black Report</span>
+        <span class="brand__sub">Independent AC Milan Fan Hub</span>
       </span>
     </a>
 

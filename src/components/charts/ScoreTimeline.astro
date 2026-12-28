@@ -1,0 +1,115 @@
+---
+import type { MatchCard, MatchScorer } from '../../types/milan';
+
+interface Props {
+  opponent: string;
+  scorers?: MatchScorer[];
+  cards?: MatchCard[];
+}
+
+const { opponent, scorers = [], cards = [] } = Astro.props;
+const maxMinute = Math.max(
+  90,
+  ...scorers.map((s) => s.minute),
+  ...cards.map((c) => c.minute)
+);
+
+const W = 720;
+const H = 160;
+const PAD_L = 44;
+const PAD_R = 24;
+const TRACK_Y = 82;
+const TRACK_W = W - PAD_L - PAD_R;
+
+const xForMin = (min: number) => PAD_L + (Math.min(maxMinute, Math.max(0, min)) / maxMinute) * TRACK_W;
+const ticks = [0, 15, 30, 45, 60, 75, 90];
+---
+
+<svg
+  viewBox={`0 0 ${W} ${H}`}
+  width="100%"
+  role="img"
+  aria-labelledby="score-timeline-title score-timeline-desc"
+  style="display: block; width: 100%; height: auto; background: #F6F4F0; border: 1px solid rgba(17,17,19,0.12); border-radius: 8px;"
+>
+  <title id="score-timeline-title">Match Event Timeline: AC Milan vs {opponent}</title>
+  <desc id="score-timeline-desc">
+    Minute-by-minute timeline showing {scorers.length} recorded goals and {cards.length} recorded cards.
+  </desc>
+
+  <!-- Team row labels -->
+  <text x="12" y="42" fill="#B11226" font-family="var(--font-mono)" font-size="10" font-weight="700">ACM</text>
+  <text x="12" y="128" fill="#5E6068" font-family="var(--font-mono)" font-size="10" font-weight="700">OPP</text>
+
+  <!-- Base timeline track -->
+  <line x1={PAD_L} y1={TRACK_Y} x2={W - PAD_R} y2={TRACK_Y} stroke="#111113" stroke-width="2" />
+
+  <!-- Halftime divider -->
+  <line
+    x1={xForMin(45)}
+    y1="20"
+    x2={xForMin(45)}
+    y2="140"
+    stroke="#5E6068"
+    stroke-width="1"
+    stroke-dasharray="4 3"
+  />
+  <text x={xForMin(45)} y="15" text-anchor="middle" fill="#5E6068" font-family="var(--font-mono)" font-size="9">
+    HT 45'
+  </text>
+
+  <!-- Minute ticks -->
+  {ticks.map((t) => (
+    <g>
+      <line x1={xForMin(t)} y1={TRACK_Y - 5} x2={xForMin(t)} y2={TRACK_Y + 5} stroke="#5E6068" stroke-width="1" />
+      <text x={xForMin(t)} y={TRACK_Y + 18} text-anchor="middle" fill="#5E6068" font-family="var(--font-mono)" font-size="9">
+        {t}'
+      </text>
+    </g>
+  ))}
+
+  <!-- Goals -->
+  {scorers.map((g) => {
+    const cx = xForMin(g.minute);
+    const isMilan = g.team === 'milan';
+    const cy = isMilan ? 44 : 122;
+    const stemY = isMilan ? TRACK_Y - 2 : TRACK_Y + 2;
+    return (
+      <g>
+        <line x1={cx} y1={stemY} x2={cx} y2={cy} stroke={isMilan ? '#B11226' : '#111113'} stroke-width="1.5" />
+        <circle cx={cx} cy={cy} r="7" fill={isMilan ? '#B11226' : '#111113'} stroke="#F6F4F0" stroke-width="1.5" />
+        <text
+          x={cx}
+          y={isMilan ? cy - 12 : cy + 18}
+          text-anchor="middle"
+          fill="#111113"
+          font-family="var(--font-mono)"
+          font-size="9"
+          font-weight="600"
+        >
+          {g.minute}'{g.isPenalty ? 'P' : g.isOwnGoal ? 'OG' : ''}
+        </text>
+      </g>
+    );
+  })}
+
+  <!-- Cards -->
+  {cards.map((c) => {
+    const cx = xForMin(c.minute);
+    const isMilan = c.team === 'milan';
+    const y = isMilan ? 57 : 98;
+    const fill = c.type === 'red' ? '#B11226' : '#5E6068';
+    return (
+      <rect
+        x={cx - 4}
+        y={y}
+        width="8"
+        height="11"
+        rx="1.5"
+        fill={fill}
+        stroke="#111113"
+        stroke-width="1"
+      />
+    );
+  })}
+</svg>

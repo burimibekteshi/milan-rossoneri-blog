@@ -1,0 +1,77 @@
+---
+import type { MilanMatch } from '../../types/milan';
+import { getMatchResult } from '../../lib/milanStats';
+
+interface Props {
+  matches: MilanMatch[];
+  title?: string;
+}
+
+const { matches, title = 'Last 10 Matches Form Strip' } = Astro.props;
+// Chronological oldest -> newest so latest match sits on the right
+const recent = [...matches].slice(0, 10).reverse();
+
+const BOX = 46;
+const GAP = 10;
+const PAD = 16;
+const W = Math.max(360, PAD * 2 + recent.length * BOX + Math.max(0, recent.length - 1) * GAP);
+const H = 96;
+
+function colorsFor(res: 'W' | 'D' | 'L') {
+  if (res === 'W') return { bg: '#B11226', fg: '#F6F4F0', stroke: '#B11226' };
+  if (res === 'D') return { bg: '#5E6068', fg: '#F6F4F0', stroke: '#5E6068' };
+  return { bg: '#111113', fg: '#F6F4F0', stroke: '#111113' };
+}
+
+const summaryStr = recent.map((m) => getMatchResult(m)).join('-');
+---
+
+<svg
+  viewBox={`0 0 ${W} ${H}`}
+  width="100%"
+  role="img"
+  aria-labelledby="form-streak-title form-streak-desc"
+  style="display: block; width: 100%; height: auto; background: #F6F4F0; border: 1px solid rgba(17,17,19,0.12); border-radius: 8px;"
+>
+  <title id="form-streak-title">{title}</title>
+  <desc id="form-streak-desc">
+    AC Milan form across the last {recent.length} recorded matches from oldest to newest: {summaryStr}.
+  </desc>
+
+  <text x={PAD} y="20" fill="#5E6068" font-family="var(--font-mono)" font-size="10" font-weight="600">
+    OLDEST &rarr; LATEST ({recent.length} MATCHES)
+  </text>
+
+  {recent.map((m, idx) => {
+    const res = getMatchResult(m);
+    const c = colorsFor(res);
+    const x = PAD + idx * (BOX + GAP);
+    const oppShort = m.opponent.slice(0, 3).toUpperCase();
+    return (
+      <g>
+        <rect x={x} y="30" width={BOX} height="36" rx="5" fill={c.bg} stroke={c.stroke} />
+        <text
+          x={x + BOX / 2}
+          y="53"
+          text-anchor="middle"
+          fill={c.fg}
+          font-family="var(--font-mono)"
+          font-size="14"
+          font-weight="700"
+        >
+          {res}
+        </text>
+        <text
+          x={x + BOX / 2}
+          y="82"
+          text-anchor="middle"
+          fill="#5E6068"
+          font-family="var(--font-mono)"
+          font-size="9"
+        >
+          {oppShort} {m.milanGoals}-{m.oppGoals}
+        </text>
+      </g>
+    );
+  })}
+</svg>

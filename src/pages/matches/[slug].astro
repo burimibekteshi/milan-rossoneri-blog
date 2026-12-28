@@ -1,0 +1,208 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/milan-data.css';
+import MatchScoreboard from '../../components/charts/MatchScoreboard.astro';
+import ScoreTimeline from '../../components/charts/ScoreTimeline.astro';
+import DataMethodology from '../../components/DataMethodology.astro';
+import { loadSiteData } from '../../lib/content-loader';
+import { getAllMilanMatches, getMilanMatchesChronological } from '../../lib/milanData';
+import {
+  computeAllOpponentsH2H,
+  getMatchResult,
+} from '../../lib/milanStats';
+import { generateMatchNarrative } from '../../lib/matchNarrative';
+import { absoluteUrl, buildBreadcrumbSchema } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const matches = getAllMilanMatches();
+  return matches.map((match) => ({
+    params: { slug: match.slug },
+    props: { match },
+  }));
+}
+
+const { match } = Astro.props;
+const { settings, pages } = await loadSiteData();
+const allMatches = getAllMilanMatches();
+const chronoMatches = getMilanMatchesChronological();
+
+const narrative = generateMatchNarrative(match, chronoMatches);
+const allH2H = computeAllOpponentsH2H(allMatches);
+const oppH2H = allH2H.find((o) => o.opponentSlug === match.opponentSlug);
+const hasDedicatedOppPage = Boolean(oppH2H && oppH2H.overall.played >= 2);
+
+const hasMinuteEvents =
+  (Array.isArray(match.scorers) && match.scorers.length > 0) ||
+  (Array.isArray(match.cards) && match.cards.length > 0);
+
+const isHome = match.venue === 'home';
+const homeTeamName = isHome ? 'AC Milan' : match.opponent;
+const awayTeamName = isHome ? match.opponent : 'AC Milan';
+const matchUrl = absoluteUrl(`/matches/${match.slug}`, settings.siteUrl);
+
+const sportsEventSchema: Record<string, unknown> = {
+  '@type': 'SportsEvent',
+  '@id': `${matchUrl}#sportsevent`,
+  name: `AC Milan vs ${match.opponent} (${match.milanGoals}–${match.oppGoals}) — ${match.competition} ${match.season}`,
+  description: narrative.lead,
+  startDate: match.date,
+  eventStatus: 'https://schema.org/EventScheduled',
+  sport: 'Association Football',
+  homeTeam: {
+    '@type': 'SportsTeam',
+    name: homeTeamName,
+  },
+  awayTeam: {
+    '@type': 'SportsTeam',
+    name: awayTeamName,
+  },
+  competitor: [
+    { '@type': 'SportsTeam', name: 'AC Milan' },
+    { '@type': 'SportsTeam', name: match.opponent },
+  ],
+  location: {
+    '@type': 'Place',
+    name: match.venue === 'home' ? 'Milan, Italy' : match.venue === 'away' ? `${match.opponent} Home Venue` : 'Neutral Venue',
+  },
+};
+
+const schemas = [
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Matches', path: '/matches' },
+      { name: `AC Milan ${match.milanGoals}–${match.oppGoals} ${match.opponent}`, path: `/matches/${match.slug}` },
+    ],
+    settings.siteUrl
+  ),
+  sportsEventSchema,
+];
+---
+
+<BaseLayout
+  settings={settings}
+  pages={pages}
+  title={`${narrative.headline} | Red & Black Report`}
+  description={narrative.lead}
+  canonicalPath={`/matches/${match.slug}`}
+  schemas={schemas}
+>
+  <article class="section section--tight">
+    <div class="container container--narrow">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <a href="/matches">Matches</a>
+        <span>/</span>
+        <span aria-current="page">{match.date} vs {match.opponent}</span>
+      </nav>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem;">
+        {narrative.tags.map((tag) => (
+          <span class="tag tag--crimson">{tag}</span>
+        ))}
+      </div>
+
+      <h1 style="font-size: clamp(1.95rem, 3.8vw, 3rem); margin-bottom: 1.25rem;">
+        {narrative.headline}
+      </h1>
+
+      <!-- Custom Inline SVG Scoreboard -->
+      <div style="margin-bottom: 2rem;">
+        <MatchScoreboard match={match} />
+      </div>
+
+      <!-- Algorithmic Match Report -->
+      <div class="prose">
+        <p style="font-size: 1.12rem; font-weight: 500;">{narrative.lead}</p>
+        {narrative.paragraphs.map((para) => (
+          <p>{para}</p>
+        ))}
+      </div>
+
+      <!-- Optional Fan Note (manual 2026-27 commentary) -->
+      {match.fanNote && (
+        <div class="fan-note-box">
+          <div style="font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #B11226; margin-bottom: 0.35rem;">
+            Supporter Note
+          </div>
+          <p style="margin: 0; font-size: 0.96rem; color: #111113;">{match.fanNote}</p>
+        </div>
+      )}
+
+      <!-- Optional Goal & Card Minute Timeline (ONLY rendered when minute data exists) -->
+      {hasMinuteEvents && (
+        <section style="margin-top: 2.25rem;">
+          <h2 style="font-size: 1.45rem; margin-bottom: 0.75rem;">Match Event Timeline</h2>
+          <ScoreTimeline opponent={match.opponent} scorers={match.scorers} cards={match.cards} />
+        </section>
+      )}
+
+      <!-- Head-to-Head Context vs Opponent -->
+      {oppH2H && (
+        <section
+          style="margin-top: 2.5rem; padding: 1.4rem; background: #ffffff; border: 1px solid rgba(17,17,19,0.12); border-radius: 8px;"
+        >
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+              <span class="eyebrow">Head-to-Head Context</span>
+              <h2 style="font-size: 1.45rem; margin-top: 0.25rem;">
+                AC Milan vs {match.opponent} ({oppH2H.overall.played} Recorded Meetings)
+              </h2>
+            </div>
+            {hasDedicatedOppPage && (
+              <a href={`/opponents/${oppH2H.opponentSlug}`} class="btn btn--outline btn--sm">
+                Full H2H Breakdown &rarr;
+              </a>
+            )}
+          </div>
+
+          <div class="kpi-grid" style="margin-bottom: 1rem;">
+            <div class="kpi-card" style="background: #F6F4F0;">
+              <span class="kpi-card__label">Record</span>
+              <div class="kpi-card__value" style="font-size: 1.45rem;">
+                {oppH2H.overall.wins}W–{oppH2H.overall.draws}D–{oppH2H.overall.losses}L
+              </div>
+            </div>
+            <div class="kpi-card" style="background: #F6F4F0;">
+              <span class="kpi-card__label">PPG</span>
+              <div class="kpi-card__value" style="font-size: 1.45rem;">
+                {oppH2H.overall.ppg.toFixed(2)}
+              </div>
+            </div>
+            <div class="kpi-card" style="background: #F6F4F0;">
+              <span class="kpi-card__label">Goals</span>
+              <div class="kpi-card__value" style="font-size: 1.45rem;">
+                {oppH2H.overall.goalsFor}–{oppH2H.overall.goalsAgainst}
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            {oppH2H.lastFive.map((prev) => {
+              const r = getMatchResult(prev);
+              return (
+                <a
+                  href={`/matches/${prev.slug}`}
+                  style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.65rem; border: 1px solid rgba(17,17,19,0.12); border-radius: 4px; font-family: var(--font-mono); font-size: 0.76rem; background: #F6F4F0;"
+                >
+                  <span class={`res-pill res-pill--${r}`} style="width: 20px; height: 20px; font-size: 0.68rem;">
+                    {r}
+                  </span>
+                  <span>{prev.date} ({prev.milanGoals}–{prev.oppGoals})</span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div style="margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 0.75rem;">
+        <a href="/matches" class="btn btn--outline btn--sm">&larr; Back to Match Archive</a>
+        <a href="/stats" class="btn btn--ink btn--sm">AC Milan Stats Dashboard</a>
+      </div>
+
+      <DataMethodology />
+    </div>
+  </article>
+</BaseLayout>
